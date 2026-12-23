@@ -536,33 +536,37 @@ export class BrothersGameEngine {
       this.scene.fog = new THREE.Fog(bg, level.fogNear - 3, level.fogFar);
       this.renderer.toneMappingExposure = 0.89;
       this.scene.environmentIntensity = 0.48;
-      this.keyLight.color.set('#ff9649');
+      this.keyLight.color.set(level.id === 'bedroom' ? '#f6b879' : '#ff9649');
       this.keyLight.position.set(15, 11.5, 11);
-      this.keyLight.intensity = level.isOutdoor ? 2.02 : 2.05;
-      this.hemiLight.color.set('#fda4af');
+      this.keyLight.intensity = level.isOutdoor ? 2.02 : level.id === 'bedroom' ? 1.72 : 2.05;
+      this.hemiLight.color.set(level.id === 'bedroom' ? '#e6b99b' : '#fda4af');
       this.hemiLight.groundColor.set('#4c2e19');
-      this.hemiLight.intensity = 0.64;
+      this.hemiLight.intensity = level.id === 'bedroom' ? 0.56 : 0.64;
       this.rimLight.color.set('#fdba74');
-      this.rimLight.intensity = 0.42;
+      this.rimLight.intensity = level.id === 'bedroom' ? 0.3 : 0.42;
       this.bounceLight.color.set('#ffcf96');
-      this.bounceLight.intensity = level.isOutdoor ? 0 : 8.5;
+      this.bounceLight.intensity = level.isOutdoor ? 0 : level.id === 'bedroom' ? 8.8 : 8.5;
     } else {
       this.scene.background = new THREE.Color(level.skyColor);
       this.scene.fog = level.isOutdoor
         ? new THREE.Fog(level.fogColor, level.fogNear + 5, level.fogFar + 14)
         : new THREE.Fog(level.fogColor, Math.max(level.fogNear + 24, 52), level.fogFar + 58);
       this.renderer.toneMappingExposure = level.isOutdoor ? 0.88 : 0.82;
-      this.scene.environmentIntensity = level.id === 'storage' ? 0.32 : (level.isOutdoor ? 0.38 : 0.34);
-      this.keyLight.color.set(level.keyColor);
-      this.keyLight.position.set(11, 18, 12);
-      this.keyLight.intensity = level.keyIntensity * (level.isOutdoor ? 0.74 : 0.78);
-      this.hemiLight.color.set(level.hemiSky);
-      this.hemiLight.groundColor.set(level.hemiGround);
-      this.hemiLight.intensity = level.hemiIntensity * (level.isOutdoor ? 0.78 : 0.70);
-      this.rimLight.color.set('#9ec5ff');
-      this.rimLight.intensity = 0.38;
-      this.bounceLight.color.set(level.id === 'storage' ? '#ffe0a8' : '#fff3dc');
-      this.bounceLight.intensity = level.isOutdoor ? 0 : level.id === 'storage' ? 6.2 : 6.8;
+      const isBedroom = level.id === 'bedroom';
+      this.scene.environmentIntensity = isBedroom ? 0.42 : level.id === 'storage' ? 0.32 : (level.isOutdoor ? 0.38 : 0.34);
+      this.keyLight.color.set(isBedroom ? '#ffe4c7' : level.keyColor);
+      // In the bedroom, the key is aligned with the rear window so shadows and
+      // highlights read as one coherent daylight source rather than generic top light.
+      if (isBedroom) this.keyLight.position.set(-1.5, 12, -8.5);
+      else this.keyLight.position.set(11, 18, 12);
+      this.keyLight.intensity = isBedroom ? 1.82 : level.keyIntensity * (level.isOutdoor ? 0.74 : 0.78);
+      this.hemiLight.color.set(isBedroom ? '#d9e8f4' : level.hemiSky);
+      this.hemiLight.groundColor.set(isBedroom ? '#80644d' : level.hemiGround);
+      this.hemiLight.intensity = isBedroom ? 0.68 : level.hemiIntensity * (level.isOutdoor ? 0.78 : 0.70);
+      this.rimLight.color.set(isBedroom ? '#b8d4ed' : '#9ec5ff');
+      this.rimLight.intensity = isBedroom ? 0.26 : 0.38;
+      this.bounceLight.color.set(isBedroom ? '#fff0d9' : level.id === 'storage' ? '#ffe0a8' : '#fff3dc');
+      this.bounceLight.intensity = level.isOutdoor ? 0 : isBedroom ? 8.2 : level.id === 'storage' ? 6.2 : 6.8;
     }
   }
 
