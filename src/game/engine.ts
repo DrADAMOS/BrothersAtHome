@@ -77,6 +77,8 @@ interface ActorState {
   z: number;
   rot: number;
   walkPhase: number;
+  blinkTimer: number;
+  blinkPhase: number;
   squash: number;
   waveTimer: number;
   sweepTimer: number;
@@ -509,6 +511,8 @@ export class BrothersGameEngine {
       z,
       rot,
       walkPhase: 0,
+      blinkTimer: 2.4 + Math.random() * 2.2,
+      blinkPhase: 0,
       squash: 0,
       waveTimer: 0,
       sweepTimer: 0,
@@ -2335,18 +2339,22 @@ export class BrothersGameEngine {
       rig.vacuumGroup.visible = state.upgrades.vacuumTool && st.sweepTimer > 0;
 
       if (walking) {
-        const swing = Math.sin(st.walkPhase) * 0.65;
+        const swing = Math.sin(st.walkPhase) * 0.68;
+        const stride = Math.abs(Math.sin(st.walkPhase));
         rig.leftLeg.rotation.x = swing;
         rig.rightLeg.rotation.x = -swing;
-        rig.bodyTilt.position.y = Math.abs(Math.sin(st.walkPhase)) * 0.095;
-        rig.headGroup.rotation.z = Math.sin(st.walkPhase * 0.5) * 0.06;
+        rig.bodyTilt.position.y = stride * 0.105;
+        rig.bodyTilt.rotation.z = Math.sin(st.walkPhase * 2) * 0.025;
+        rig.headGroup.rotation.z = Math.sin(st.walkPhase * 0.5) * 0.045;
         if (carrying) {
           rig.leftArm.rotation.x = THREE.MathUtils.damp(rig.leftArm.rotation.x, -2.55, 14, dt);
           rig.rightArm.rotation.x = THREE.MathUtils.damp(rig.rightArm.rotation.x, -2.55, 14, dt);
-          rig.rightArm.rotation.z = THREE.MathUtils.damp(rig.rightArm.rotation.z, 0, 10, dt);
+          rig.leftArm.rotation.z = THREE.MathUtils.damp(rig.leftArm.rotation.z, 0.12, 10, dt);
+          rig.rightArm.rotation.z = THREE.MathUtils.damp(rig.rightArm.rotation.z, -0.12, 10, dt);
         } else {
-          rig.leftArm.rotation.x = -swing * 0.72;
-          rig.rightArm.rotation.x = swing * 0.72;
+          rig.leftArm.rotation.x = -swing * 0.78;
+          rig.rightArm.rotation.x = swing * 0.78;
+          rig.leftArm.rotation.z = 0;
           rig.rightArm.rotation.z = 0;
         }
       } else {
@@ -2354,12 +2362,14 @@ export class BrothersGameEngine {
         rig.leftLeg.rotation.x = THREE.MathUtils.damp(rig.leftLeg.rotation.x, 0, 12, dt);
         rig.rightLeg.rotation.x = THREE.MathUtils.damp(rig.rightLeg.rotation.x, 0, 12, dt);
         rig.bodyTilt.position.y = Math.max(0, idleBob);
-        rig.headGroup.rotation.z = Math.sin(this.totalTime * 1.3 + (b === 'zain' ? 0 : 2)) * 0.04;
+        rig.bodyTilt.rotation.z = THREE.MathUtils.damp(rig.bodyTilt.rotation.z, 0, 8, dt);
+        rig.headGroup.rotation.z = Math.sin(this.totalTime * 1.3 + (b === 'zain' ? 0 : 2)) * 0.035;
 
         if (carrying) {
           rig.leftArm.rotation.x = THREE.MathUtils.damp(rig.leftArm.rotation.x, -2.55, 12, dt);
           rig.rightArm.rotation.x = THREE.MathUtils.damp(rig.rightArm.rotation.x, -2.55, 12, dt);
-          rig.rightArm.rotation.z = THREE.MathUtils.damp(rig.rightArm.rotation.z, 0, 10, dt);
+          rig.leftArm.rotation.z = THREE.MathUtils.damp(rig.leftArm.rotation.z, 0.12, 10, dt);
+          rig.rightArm.rotation.z = THREE.MathUtils.damp(rig.rightArm.rotation.z, -0.12, 10, dt);
         } else if (
           st.waveTimer > 0 ||
           state.phase === 'levelComplete' ||
@@ -2368,12 +2378,64 @@ export class BrothersGameEngine {
           rig.rightArm.rotation.x = THREE.MathUtils.damp(rig.rightArm.rotation.x, -2.55, 10, dt);
           rig.rightArm.rotation.z = Math.sin(this.totalTime * 12) * 0.35 - 0.3;
           rig.leftArm.rotation.x = THREE.MathUtils.damp(rig.leftArm.rotation.x, -0.45, 10, dt);
+          rig.leftArm.rotation.z = THREE.MathUtils.damp(rig.leftArm.rotation.z, 0, 10, dt);
         } else {
           rig.leftArm.rotation.x = THREE.MathUtils.damp(rig.leftArm.rotation.x, 0, 10, dt);
           rig.rightArm.rotation.x = THREE.MathUtils.damp(rig.rightArm.rotation.x, 0, 10, dt);
+          rig.leftArm.rotation.z = THREE.MathUtils.damp(rig.leftArm.rotation.z, 0, 10, dt);
           rig.rightArm.rotation.z = THREE.MathUtils.damp(rig.rightArm.rotation.z, 0, 10, dt);
         }
       }
+
+      // Natural eye blinks: short, staggered intervals keep the brothers from feeling frozen.
+      if (st.blinkPhase > 0) {
+        st.blinkPhase = Math.max(0, st.blinkPhase - dt);
+      } else {
+        st.blinkTimer -= dt;
+        if (st.blinkTimer <= 0) {
+          st.blinkPhase = 0.17;
+          st.blinkTimer = 3.1 + Math.random() * 2.4;
+        }
+      }
+      const blinkScale = st.blinkPhase > 0
+        ? 0.12 + 0.88 * Math.min(1, Math.abs(st.blinkPhase - 0.085) / 0.085)
+        : 1;
+      rig.eyeGroups.forEach((eye) => { eye.scale.y = blinkScale; });
+
+      // Look toward nearby points of interest, then ease back to a relaxed forward gaze.
+      const other: Brother = b === 'zain' ? 'yasser' : 'zain';
+      const candidates: Array<[number, number, number]> = [
+        [this.actorState[other].x, this.actorState[other].z, 3.2],
+        [this.catRig.x, this.catRig.z, 2.8],
+      ];
+      if (carrying && this.dropZones) {
+        const zone = this.dropZones[b].zone.position;
+        candidates.push([zone[0], zone[1], 7]);
+      } else {
+        let nearest: RushItemRig | null = null;
+        let nearestDist = 4.2;
+        for (const item of this.itemRigs) {
+          if (item.collected || item.carriedBy) continue;
+          const d = Math.hypot(item.data.position[0] - st.x, item.data.position[2] - st.z);
+          if (d < nearestDist) { nearest = item; nearestDist = d; }
+        }
+        if (nearest) candidates.push([nearest.data.position[0], nearest.data.position[2], 4.2]);
+      }
+      let lookYaw = 0;
+      let bestLookDist = Infinity;
+      for (const [tx, tz, range] of candidates) {
+        const dx = tx - st.x;
+        const dz = tz - st.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < range && dist < bestLookDist) {
+          bestLookDist = dist;
+          let angle = Math.atan2(dx, dz) - st.rot;
+          while (angle > Math.PI) angle -= Math.PI * 2;
+          while (angle < -Math.PI) angle += Math.PI * 2;
+          lookYaw = THREE.MathUtils.clamp(angle, -0.48, 0.48);
+        }
+      }
+      rig.headGroup.rotation.y = THREE.MathUtils.damp(rig.headGroup.rotation.y, lookYaw, 5.5, dt);
 
       if (carrying && this.dropZones) {
         rig.carryMount.position.y = 1.82 + Math.sin(this.totalTime * 6.5) * 0.05;
