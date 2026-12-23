@@ -43,7 +43,7 @@ export default function TitleOverlay() {
   const daily = useGameStore((s) => s.daily);
   const controlMode = useGameStore((s) => s.controlMode);
   const setControlMode = useGameStore((s) => s.setControlMode);
-  const challengeMode = useGameStore((s) => s.challengeMode);
+  const challengeMode = useGameStore((s) => s.challengeMode);\n  const difficulty = useGameStore((s) => s.difficulty);\n  const setDifficulty = useGameStore((s) => s.setDifficulty);
   const toggleChallengeMode = useGameStore((s) => s.toggleChallengeMode);
   const rushMode = useGameStore((s) => s.rushMode);
   const toggleRushMode = useGameStore((s) => s.toggleRushMode);
@@ -290,6 +290,31 @@ export default function TitleOverlay() {
                 </button>
               );
             })}
+          </div>
+
+          <div className="storybook-panel rounded-2xl p-1 flex items-center gap-1" aria-label={lang === 'en' ? 'Difficulty' : 'مستوى الصعوبة'}>
+            {([
+              { id: 'easy', ar: 'سهل', en: 'Easy' },
+              { id: 'normal', ar: 'متوسط', en: 'Normal' },
+              { id: 'hard', ar: 'صعب', en: 'Hard' },
+              { id: 'expert', ar: 'خبير', en: 'Expert' },
+            ] as const).map((option) => (
+              <button
+                key={option.id}
+                onClick={() => {
+                  sound.unlock();
+                  sound.playClick();
+                  setDifficulty(option.id);
+                }}
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-black cursor-pointer transition-colors ${
+                  difficulty === option.id
+                    ? option.id === 'expert' ? 'bg-rose-600 text-white' : option.id === 'hard' ? 'bg-orange-500 text-white' : 'bg-emerald-500 text-emerald-950'
+                    : 'text-amber-50/85 hover:bg-white/10'
+                }`}
+              >
+                {lang === 'en' ? option.en : option.ar}
+              </button>
+            ))}
           </div>
 
           <button
