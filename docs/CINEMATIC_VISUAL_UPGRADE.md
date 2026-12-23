@@ -75,5 +75,6 @@ The currently identified free realistic boy and tabby GLBs are static meshes wit
 - Added a stitched accent border and corner medallions to the bedroom rug. All new details sit on the existing rug surface and do not alter level geometry or colliders.
 - Reworked A* search bookkeeping to use bounded typed arrays for costs, parents and closed nodes instead of allocating Maps and Sets on every route search. The binary min-heap and collision-aware path smoothing are retained.
 - Explicitly dispose of the PMREM-generated scene environment texture when the game engine is torn down to reduce GPU resource retention across restarts.
+- Added a compact brass-and-opal bedroom pendant with a warm practical point light, positioned above the room centre and kept clear of all gameplay footprints and colliders.
 
 The imported GLB loader remains an isolated capability; no unverified third-party character asset is bundled or substituted into the live game. The existing procedural rigs and all gameplay hooks remain authoritative until a properly rigged, licensed asset passes the acceptance checks above.
