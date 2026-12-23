@@ -483,16 +483,16 @@ function buildBedroomProps(
   addSoftBox(bed, 0.12, 0.42, 3.35, 2.08, upperY + 0.76, 0, railMat, 0.045);
 
   // Fixed wooden ladder on the right side, with evenly spaced non-slip rungs.
-  for (const z of [-0.85, 1.25]) {
-    const side = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 2.75, 10), woodLight);
-    side.position.set(2.48, 1.45, z);
+  for (const x of [2.05, 2.62]) {
+    const side = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 2.85, 10), woodLight);
+    side.position.set(x, 1.5, 0.2);
     bed.add(side);
   }
   for (let step = 0; step < 6; step++) {
     const y = 0.28 + step * 0.48;
-    const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.1, 10), woodLight);
+    const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.57, 10), woodLight);
     rung.rotation.z = Math.PI / 2;
-    rung.position.set(2.48, y, 0.2);
+    rung.position.set(2.335, y, 0.2);
     bed.add(rung);
   }
 
