@@ -11,7 +11,6 @@ import {
   Paintbrush,
   Play,
   ShoppingBag,
-  ShoppingCart,
   Sun,
   Sunset,
   Trophy,
@@ -56,7 +55,6 @@ export default function TitleOverlay() {
   const setStoryOpen = useGameStore((s) => s.setStoryOpen);
   const setShopOpen = useGameStore((s) => s.setShopOpen);
   const setNeighborhoodOpen = useGameStore((s) => s.setNeighborhoodOpen);
-  const setSupermarketOpen = useGameStore((s) => s.setSupermarketOpen);
   const setCustomizerOpen = useGameStore((s) => s.setCustomizerOpen);
   const money = useGameStore((s) => s.money);
   const bonusCoins = useGameStore((s) => s.bonusCoins);
@@ -154,18 +152,6 @@ export default function TitleOverlay() {
               <CoinIcon className="w-3.5 h-3.5" />
               {coins}
             </span>
-          </button>
-
-          <button
-            onClick={() => {
-              sound.unlock();
-              sound.playClick();
-              setSupermarketOpen(true);
-            }}
-            className="btn-secondary rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer border-red-400/60"
-          >
-            <ShoppingCart className="w-4 h-4 text-red-300" />
-            <span>{t(lang, 'supermarket')}</span>
           </button>
 
           <button
