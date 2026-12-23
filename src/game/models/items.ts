@@ -39,45 +39,60 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
 
   switch (kind) {
     case 'pillow': {
-      const m = makeMat('#eff6ff', 0.92, 0);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.26, 0.68), m);
-      body.scale.set(1, 0.88, 1);
-      body.position.y = 0.16;
+      // Soft overfilled cushion: rounded fabric volume, not a hard rectangular block.
+      const fabric = makeMat('#eff3f7', 0.98, 0);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 14), fabric);
+      body.scale.set(1, 0.29, 0.72);
+      body.position.y = 0.17;
       body.castShadow = true;
       g.add(body);
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.99, 0.09, 0.72), makeMat(ownerHex, 0.85));
-      band.position.y = 0.16;
-      g.add(band);
-      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), makeMat(ownerDark, 0.8));
-      tuft.position.set(0, 0.29, 0);
+      const piping = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.018, 6, 24), makeMat('#cbd5e1', 0.98));
+      piping.rotation.x = Math.PI / 2;
+      piping.position.y = 0.18;
+      piping.scale.set(1.16, 0.78, 1);
+      g.add(piping);
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), makeMat('#94a3b8', 0.9));
+      tuft.position.set(0, 0.31, 0);
       g.add(tuft);
       break;
     }
     case 'toy': {
-      // Cute toy robot
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.56, 0.42), makeMat(ownerHex, 0.32, 0.25));
-      body.position.y = 0.42;
+      // Small plush toy with soft torso, rounded head, ears and stitched face.
+      const fur = makeMat('#c58a52', 0.98, 0);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.29, 16, 12), fur);
+      body.scale.set(0.86, 1.08, 0.72);
+      body.position.y = 0.34;
       body.castShadow = true;
       g.add(body);
-      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.08), makeMat('#fef08a', 0.3, 0.3));
-      chest.position.set(0, 0.45, 0.22);
-      g.add(chest);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.34), makeMat('#e2e8f0', 0.35, 0.45));
-      head.position.y = 0.88;
-      head.castShadow = true;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), fur);
+      head.position.set(0, 0.72, 0.015);
       g.add(head);
-      const eyeMat = new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0284c7', emissiveIntensity: 0.7 });
-      [-0.1, 0.1].forEach((x) => {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), eyeMat);
-        eye.position.set(x, 0.9, 0.17);
+      [-0.15, 0.15].forEach((x) => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), fur);
+        ear.scale.set(0.8, 1.15, 0.55);
+        ear.position.set(x, 0.88, 0);
+        g.add(ear);
+      });
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), makeMat('#ead2b3', 0.98));
+      muzzle.scale.set(1.2, 0.72, 0.65);
+      muzzle.position.set(0, 0.67, 0.19);
+      g.add(muzzle);
+      const eyeMat = makeMat('#292524', 0.45);
+      [-0.075, 0.075].forEach((x) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), eyeMat);
+        eye.position.set(x, 0.75, 0.205);
         g.add(eye);
       });
-      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 8), makeMat('#94a3b8', 0.3, 0.8));
-      ant.position.y = 1.12;
-      g.add(ant);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), makeMat('#ef4444', 0.3));
-      bulb.position.y = 1.22;
-      g.add(bulb);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), makeMat('#292524', 0.5));
+      nose.position.set(0, 0.68, 0.25);
+      g.add(nose);
+      [-0.29, 0.29].forEach((x) => {
+        const arm = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), fur);
+        arm.scale.set(0.72, 1.5, 0.72);
+        arm.position.set(x, 0.36, 0);
+        arm.rotation.z = x < 0 ? -0.35 : 0.35;
+        g.add(arm);
+      });
       break;
     }
     case 'book': {
@@ -180,14 +195,15 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'cushion': {
-      const cush = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.24, 0.66), makeMat(ownerHex, 0.9));
-      cush.position.y = 0.2;
+      const cush = new THREE.Mesh(new THREE.SphereGeometry(0.39, 16, 12), makeMat(ownerHex, 0.98));
+      cush.scale.set(1, 0.38, 0.9);
+      cush.position.y = 0.16;
       cush.rotation.y = 0.45;
       cush.castShadow = true;
       g.add(cush);
-      const button = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.28, 12), makeMat('#fef08a', 0.6));
-      button.position.y = 0.2;
-      g.add(button);
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), makeMat(ownerDark, 0.9));
+      tuft.position.y = 0.3;
+      g.add(tuft);
       break;
     }
     case 'remote': {
@@ -395,14 +411,25 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'shirt': {
-      const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.58), makeMat(ownerHex, 0.88));
-      shirt.position.y = 0.12;
-      shirt.castShadow = true;
-      g.add(shirt);
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 12), makeMat('#ffffff', 0.88));
+      // Shirt laid flat: torso, short sleeves, collar opening and hem.
+      const fabric = makeMat(ownerHex, 0.98);
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.56), fabric);
+      torso.position.y = 0.07;
+      torso.castShadow = true;
+      g.add(torso);
+      [-1, 1].forEach((side) => {
+        const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.065, 0.27), fabric);
+        sleeve.position.set(side * 0.32, 0.07, -0.1);
+        sleeve.rotation.y = side * -0.18;
+        g.add(sleeve);
+      });
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.025, 6, 16, Math.PI), makeMat('#f8fafc', 0.96));
       collar.rotation.x = Math.PI / 2;
-      collar.position.set(0, 0.21, -0.12);
+      collar.position.set(0, 0.115, -0.19);
       g.add(collar);
+      const hem = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.018, 0.018), makeMat(ownerDark, 0.98));
+      hem.position.set(0, 0.11, 0.27);
+      g.add(hem);
       break;
     }
     case 'pot': {
@@ -460,18 +487,23 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'mug': {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.48, 16), makeMat('#fffdf5', 0.25, 0.05));
-      cup.position.y = 0.24;
+      // Hollow ceramic mug with a visible inner wall and glazed rim.
+      const profile = [
+        new THREE.Vector2(0, 0.035), new THREE.Vector2(0.16, 0.035),
+        new THREE.Vector2(0.2, 0.06), new THREE.Vector2(0.225, 0.43),
+        new THREE.Vector2(0.205, 0.45), new THREE.Vector2(0.17, 0.12),
+        new THREE.Vector2(0, 0.12),
+      ];
+      const cup = new THREE.Mesh(new THREE.LatheGeometry(profile, 24), makeMat('#fffdf5', 0.22, 0.02));
+      cup.position.y = 0;
       cup.castShadow = true;
       g.add(cup);
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.23, 0.18, 16), makeMat(ownerHex, 0.3));
-      band.position.y = 0.25;
-      g.add(band);
-      const tea = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.03, 14), makeMat('#78350f', 0.18));
-      tea.position.y = 0.44;
+      const tea = new THREE.Mesh(new THREE.CircleGeometry(0.17, 20), makeMat('#78350f', 0.2));
+      tea.rotation.x = -Math.PI / 2;
+      tea.position.y = 0.39;
       g.add(tea);
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.038, 8, 14, Math.PI), makeMat(ownerHex, 0.3));
-      handle.position.set(0.23, 0.25, 0);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 8, 18, Math.PI), makeMat('#fffdf5', 0.22));
+      handle.position.set(0.22, 0.24, 0);
       handle.rotation.z = -Math.PI / 2;
       g.add(handle);
       break;
@@ -676,13 +708,16 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'bowl': {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.24, 0.28, 18), makeMat(ownerHex, 0.25));
-      cup.position.y = 0.18;
-      cup.castShadow = true;
-      g.add(cup);
-      const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.22, 0.22, 16), makeMat('#fef3c7', 0.3));
-      inner.position.y = 0.23;
-      g.add(inner);
+      // Rounded open ceramic bowl, with a real cavity rather than stacked cylinders.
+      const profile = [
+        new THREE.Vector2(0, 0.04), new THREE.Vector2(0.18, 0.04),
+        new THREE.Vector2(0.28, 0.09), new THREE.Vector2(0.4, 0.28),
+        new THREE.Vector2(0.37, 0.3), new THREE.Vector2(0.25, 0.14),
+        new THREE.Vector2(0.12, 0.11), new THREE.Vector2(0, 0.11),
+      ];
+      const bowl = new THREE.Mesh(new THREE.LatheGeometry(profile, 24), makeMat(ownerHex, 0.24, 0.02));
+      bowl.castShadow = true;
+      g.add(bowl);
       break;
     }
     case 'napkin': {
