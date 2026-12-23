@@ -11,13 +11,16 @@ export function isFree(x: number, z: number, radius: number, boxes: RectCollider
   });
 }
 
-function lineFree(a: Point, b: Point, radius: number, boxes: RectCollider[]): boolean {
+function lineFree(a: Point, b: Point, radius: number, boxes: RectCollider[], allowInitialOverlap = false): boolean {
   const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1));
+  let hasExited = !allowInitialOverlap || isFree(a[0], a[1], radius, boxes);
   for (let i = 1; i <= n; i++) {
     const t = i / n;
-    if (!isFree(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, radius, boxes)) return false;
+    const free = isFree(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, radius, boxes);
+    if (!free && hasExited) return false;
+    if (free) hasExited = true;
   }
-  return true;
+  return hasExited;
 }
 
 interface HeapNode { id: number; priority: number }
@@ -67,7 +70,19 @@ export function findPath(start: Point, goal: Point, halfSize: number, radius: nu
     cx >= 0 && cz >= 0 && cx < size && cz < size && isFree(coord(cx), coord(cz), radius, boxes);
 
   const sx = index(start[0]), sz = index(start[1]);
-  const first = sz * size + sx;
+  let first = sz * size + sx;
+  if (!free(sx, sz)) {
+    let nearest = Infinity;
+    let nearestId = -1;
+    for (let cz = 0; cz < size; cz++) for (let cx = 0; cx < size; cx++) {
+      if (!free(cx, cz)) continue;
+      const x = coord(cx) - start[0], z = coord(cz) - start[1];
+      const d = x * x + z * z;
+      if (d < nearest) { nearest = d; nearestId = cz * size + cx; }
+    }
+    if (nearestId < 0) return [];
+    first = nearestId;
+  }
   const cost = new Map<number, number>([[first, 0]]);
   const parent = new Map<number, number>();
   const open = new MinHeap();
@@ -102,13 +117,13 @@ export function findPath(start: Point, goal: Point, halfSize: number, radius: nu
 
   const raw: Point[] = [];
   for (let id: number | undefined = best; id !== undefined; id = parent.get(id)) raw.unshift(point(id));
-  raw[0] = start;
+  raw.unshift(start);
   if (isFree(goal[0], goal[1], radius, boxes) && lineFree(raw[raw.length - 1], goal, radius, boxes)) raw.push(goal);
 
   const path: Point[] = [];
   for (let i = 0; i < raw.length - 1;) {
     let j = raw.length - 1;
-    while (j > i + 1 && !lineFree(raw[i], raw[j], radius, boxes)) j--;
+    while (j > i + 1 && !lineFree(raw[i], raw[j], radius, boxes, i === 0)) j--;
     path.push(raw[j]);
     i = j;
   }
