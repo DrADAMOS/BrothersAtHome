@@ -429,6 +429,37 @@ function buildBedroomProps(
   rug.receiveShadow = true;
   g.add(rug);
 
+  // Fine woven border and corner medallions lift the rug from a flat texture
+  // while staying flush with its surface (no change to walkable clearance).
+  const rugTrim = new THREE.MeshStandardMaterial({
+    color: bedOpt.accent ?? '#d6b36a',
+    roughness: 0.86,
+    metalness: 0.04,
+  });
+  const rugTrimY = 0.052;
+  const rugBorder = [
+    [6.48, 0.012, 0.035, 0.2, rugTrimY, -1.78],
+    [6.48, 0.012, 0.035, 0.2, rugTrimY, 3.38],
+    [0.035, 0.012, 5.12, -3.04, rugTrimY, 0.8],
+    [0.035, 0.012, 5.12, 3.44, rugTrimY, 0.8],
+  ] as const;
+  for (const [w, h, d, x, y, z] of rugBorder) {
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), rugTrim);
+    trim.position.set(x, y, z);
+    trim.castShadow = false;
+    trim.receiveShadow = true;
+    g.add(trim);
+  }
+  const medallionGeo = new THREE.OctahedronGeometry(0.12, 0);
+  for (const [x, z] of [[-2.82, -1.56], [3.22, -1.56], [-2.82, 3.16], [3.22, 3.16]] as const) {
+    const medallion = new THREE.Mesh(medallionGeo, rugTrim);
+    medallion.scale.set(1.0, 0.16, 1.0);
+    medallion.position.set(x, rugTrimY + 0.006, z);
+    medallion.rotation.y = Math.PI / 4;
+    medallion.castShadow = false;
+    g.add(medallion);
+  }
+
   // Back wall window & art
   g.add(buildWindow(0.8, 2.8, -9.85, 0, '#9bd2f5'));
   g.add(buildFramedArt(-6.8, 4.3, -9.85, 0, '#dbeafe', '#f59e0b'));
