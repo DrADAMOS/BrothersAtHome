@@ -43,7 +43,9 @@ export default function TitleOverlay() {
   const daily = useGameStore((s) => s.daily);
   const controlMode = useGameStore((s) => s.controlMode);
   const setControlMode = useGameStore((s) => s.setControlMode);
-  const challengeMode = useGameStore((s) => s.challengeMode);\n  const difficulty = useGameStore((s) => s.difficulty);\n  const setDifficulty = useGameStore((s) => s.setDifficulty);
+  const challengeMode = useGameStore((s) => s.challengeMode);
+  const difficulty = useGameStore((s) => s.difficulty);
+  const setDifficulty = useGameStore((s) => s.setDifficulty);
   const toggleChallengeMode = useGameStore((s) => s.toggleChallengeMode);
   const rushMode = useGameStore((s) => s.rushMode);
   const toggleRushMode = useGameStore((s) => s.toggleRushMode);
