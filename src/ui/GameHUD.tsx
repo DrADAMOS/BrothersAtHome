@@ -18,7 +18,6 @@ import {
   RotateCcw,
   RotateCw,
   ShoppingBag,
-  ShoppingCart,
   Sparkles,
   Star,
   Sun,
@@ -105,7 +104,6 @@ export default function GameHUD({
   const setRecordsOpen = useGameStore((s) => s.setRecordsOpen);
   const setHouseMapOpen = useGameStore((s) => s.setHouseMapOpen);
   const setAchievementsOpen = useGameStore((s) => s.setAchievementsOpen);
-  const setSupermarketOpen = useGameStore((s) => s.setSupermarketOpen);
   const customizerOpen = useGameStore((s) => s.customizerOpen);
   const setCustomizerOpen = useGameStore((s) => s.setCustomizerOpen);
   const daily = useGameStore((s) => s.daily);
@@ -773,17 +771,6 @@ export default function GameHUD({
                 <CoinIcon className="w-3.5 h-3.5" />
                 {totalAvailable}
               </span>
-            </button>
-
-            <button
-              onClick={() => {
-                sound.playClick();
-                setSupermarketOpen(true);
-              }}
-              className="btn-secondary rounded-xl px-2 py-1.5 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
-              title={t(lang, 'supermarket')}
-            >
-              <ShoppingCart className="w-4 h-4 text-red-300" />
             </button>
 
             <button
