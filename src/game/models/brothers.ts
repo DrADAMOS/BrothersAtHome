@@ -293,12 +293,28 @@ export function createBrotherRig(
   const hairHex = isZain ? '#261a14' : '#3a2618';
   const skinHex = '#f5c7a2';
 
-  const clothMat = new THREE.MeshStandardMaterial({ color: primaryHex, roughness: 0.82, metalness: 0.02 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: secondaryHex, roughness: 0.72, metalness: 0.05 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.9, metalness: 0.0 });
-  const shoeMat = new THREE.MeshStandardMaterial({ color: shoeHex, roughness: 0.55, metalness: 0.05 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.65, metalness: 0.0 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.85, metalness: 0.05 });
+  // Layered physical materials give cloth, skin and footwear distinct light response.
+  // The restrained sheen keeps fabric tactile without turning it into glossy plastic.
+  const clothMat = new THREE.MeshPhysicalMaterial({
+    color: primaryHex, roughness: 0.9, metalness: 0,
+    sheen: 0.24, sheenColor: new THREE.Color(isZain ? '#9cc9ff' : '#ffc0b5'),
+    sheenRoughness: 0.92, clearcoat: 0.025, clearcoatRoughness: 0.9,
+  });
+  const trimMat = new THREE.MeshPhysicalMaterial({
+    color: secondaryHex, roughness: 0.86, metalness: 0,
+    sheen: 0.16, sheenRoughness: 0.95,
+  });
+  const pantsMat = new THREE.MeshPhysicalMaterial({
+    color: pantsHex, roughness: 0.94, metalness: 0, sheen: 0.12, sheenRoughness: 0.96,
+  });
+  const shoeMat = new THREE.MeshPhysicalMaterial({
+    color: shoeHex, roughness: 0.48, metalness: 0.02, clearcoat: 0.22, clearcoatRoughness: 0.42,
+  });
+  const skinMat = new THREE.MeshPhysicalMaterial({
+    color: skinHex, roughness: 0.72, metalness: 0, sheen: 0.1, sheenColor: new THREE.Color('#f5b9a0'),
+    sheenRoughness: 0.88,
+  });
+  const hairMat = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.94, metalness: 0 });
   const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.25, metalness: 0.0 });
   const pupilMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.2, metalness: 0.1 });
   const blushMat = new THREE.MeshStandardMaterial({ color: '#f29e96', roughness: 0.9, metalness: 0.0 });
@@ -486,12 +502,21 @@ export function createBrotherRig(
     const armPivot = new THREE.Group();
     armPivot.position.set(xOffset, 0.95, 0);
 
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.075, 0.38, 12), clothMat);
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.075, 0.38, 16), clothMat);
     sleeve.position.y = -0.18;
     sleeve.castShadow = true;
     armPivot.add(sleeve);
 
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.06, 12), trimMat);
+    // Fine raised stitch lines and a soft fold break make the sleeve read as sewn fabric.
+    const sleeveStitch = new THREE.Mesh(
+      new THREE.TorusGeometry(0.079, 0.006, 5, 20),
+      stitchMat,
+    );
+    sleeveStitch.rotation.x = Math.PI / 2;
+    sleeveStitch.position.y = -0.285;
+    armPivot.add(sleeveStitch);
+
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.06, 16), trimMat);
     cuff.position.y = -0.35;
     armPivot.add(cuff);
 
@@ -623,7 +648,7 @@ export function createBrotherRig(
   });
 
   // Eyebrows
-  const browGeo = new THREE.BoxGeometry(0.085, 0.024, 0.025);
+  const browGeo = new THREE.CapsuleGeometry(0.012, 0.064, 3, 8);
   const lb = new THREE.Mesh(browGeo, hairMat);
   lb.position.set(-0.105, 0.105, 0.265);
   lb.rotation.z = 0.08;
