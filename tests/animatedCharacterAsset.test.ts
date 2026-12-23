@@ -75,3 +75,33 @@ test('rejects models with empty vertical bounds', async () => {
     /invalid bounds/,
   );
 });
+
+test('disposal releases owned GPU resources once and disables later updates', async () => {
+  const gltf = makeGltf();
+  const mesh = gltf.scene.children[0] as THREE.Mesh;
+  const texture = new THREE.Texture();
+  (mesh.material as THREE.MeshStandardMaterial).map = texture;
+  const geometry = mesh.geometry;
+  const material = mesh.material;
+  let geometryDisposals = 0;
+  let materialDisposals = 0;
+  let textureDisposals = 0;
+  geometry.addEventListener('dispose', () => geometryDisposals++);
+  material.addEventListener('dispose', () => materialDisposals++);
+  texture.addEventListener('dispose', () => textureDisposals++);
+
+  const asset = await loadAnimatedCharacterAsset(
+    '/characters/test.glb',
+    { height: 1.6 },
+    loaderFor(gltf),
+  );
+  asset.dispose();
+  asset.dispose();
+  asset.update(0.1);
+
+  assert.equal(geometryDisposals, 1);
+  assert.equal(materialDisposals, 1);
+  assert.equal(textureDisposals, 1);
+  assert.equal(asset.play('walk'), false);
+  assert.equal(asset.actions.size, 0);
+});
