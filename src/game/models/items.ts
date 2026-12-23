@@ -890,6 +890,7 @@ export function createItemRig(
   const ownerHex = opts?.competitive ? '#f59e0b' : roomAccent;
   const ownerDark = opts?.competitive ? '#b45309' : roomAccentDark;
 
+  const isZain = data.owner === 'zain';
   const root = new THREE.Group();
   root.position.set(data.position[0], 0, data.position[2]);
 
