@@ -57,75 +57,128 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'toy': {
-      // Small plush toy with soft torso, rounded head, ears and stitched face.
-      const fur = makeMat('#c58a52', 0.98, 0);
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.29, 16, 12), fur);
-      body.scale.set(0.86, 1.08, 0.72);
-      body.position.y = 0.34;
-      body.castShadow = true;
-      g.add(body);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), fur);
-      head.position.set(0, 0.72, 0.015);
+      // Child-sized plastic toy robot: softly rounded shell, articulated limbs and a clear face visor.
+      const shell = makeMat('#d8e1e8', 0.38, 0.18);
+      const accent = makeMat(ownerHex, 0.42, 0.12);
+      const dark = makeMat('#263746', 0.32, 0.22);
+      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 14), shell);
+      torso.scale.set(0.86, 1.02, 0.62);
+      torso.position.y = 0.42;
+      torso.castShadow = true;
+      g.add(torso);
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.22, 0.055), accent);
+      chest.position.set(0, 0.43, 0.178);
+      g.add(chest);
+      const chestLight = new THREE.Mesh(new THREE.CircleGeometry(0.045, 12), makeMat('#fef08a', 0.28, 0.2));
+      chestLight.position.set(0, 0.44, 0.21);
+      g.add(chestLight);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 14), shell);
+      head.scale.set(1.08, 0.82, 0.82);
+      head.position.y = 0.82;
+      head.castShadow = true;
       g.add(head);
-      [-0.15, 0.15].forEach((x) => {
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), fur);
-        ear.scale.set(0.8, 1.15, 0.55);
-        ear.position.set(x, 0.88, 0);
-        g.add(ear);
-      });
-      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), makeMat('#ead2b3', 0.98));
-      muzzle.scale.set(1.2, 0.72, 0.65);
-      muzzle.position.set(0, 0.67, 0.19);
-      g.add(muzzle);
-      const eyeMat = makeMat('#292524', 0.45);
-      [-0.075, 0.075].forEach((x) => {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), eyeMat);
-        eye.position.set(x, 0.75, 0.205);
+      const visor = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 10), dark);
+      visor.scale.set(1.08, 0.58, 0.28);
+      visor.position.set(0, 0.83, 0.17);
+      g.add(visor);
+      [-0.07, 0.07].forEach((x) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), makeMat('#67e8f9', 0.2, 0.55));
+        eye.position.set(x, 0.84, 0.218);
         g.add(eye);
       });
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), makeMat('#292524', 0.5));
-      nose.position.set(0, 0.68, 0.25);
-      g.add(nose);
-      [-0.29, 0.29].forEach((x) => {
-        const arm = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), fur);
-        arm.scale.set(0.72, 1.5, 0.72);
-        arm.position.set(x, 0.36, 0);
-        arm.rotation.z = x < 0 ? -0.35 : 0.35;
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.1, 12), dark);
+      neck.position.y = 0.65;
+      g.add(neck);
+      [-1, 1].forEach((side) => {
+        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), accent);
+        shoulder.position.set(side * 0.27, 0.53, 0);
+        g.add(shoulder);
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.3, 10), shell);
+        arm.position.set(side * 0.34, 0.36, 0);
+        arm.rotation.z = side * -0.22;
         g.add(arm);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), dark);
+        hand.position.set(side * 0.37, 0.2, 0);
+        g.add(hand);
+        const hip = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), dark);
+        hip.position.set(side * 0.12, 0.18, 0);
+        g.add(hip);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.2, 10), shell);
+        leg.position.set(side * 0.12, 0.09, 0);
+        g.add(leg);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.07, 0.2), dark);
+        foot.position.set(side * 0.12, 0.035, 0.045);
+        g.add(foot);
       });
+      const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 8), accent);
+      antenna.position.y = 1.02;
+      g.add(antenna);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), makeMat('#f59e0b', 0.28, 0.25));
+      tip.position.y = 1.1;
+      g.add(tip);
       break;
     }
     case 'book': {
-      const cover = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.16, 0.82), makeMat(ownerHex, 0.58));
-      cover.position.y = 0.12;
-      cover.castShadow = true;
-      g.add(cover);
-      const pages = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.76), makeMat('#fef9e7', 0.92));
-      pages.position.set(0.03, 0.12, 0);
+      // Hardcover picture book with a visible page block, rounded spine and printed cover inset.
+      const coverMat = makeMat(ownerHex, 0.72);
+      const pagesMat = makeMat('#fff8e7', 0.96);
+      const pages = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.105, 0.78), pagesMat);
+      pages.position.set(0.015, 0.105, 0);
+      pages.castShadow = true;
       g.add(pages);
-      const spine = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.17, 0.83), makeMat(ownerDark, 0.5));
-      spine.position.set(-0.31, 0.12, 0);
+      const front = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 0.84), coverMat);
+      front.position.set(0, 0.17, 0);
+      g.add(front);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 0.84), makeMat(ownerDark, 0.78));
+      back.position.set(0, 0.035, 0);
+      g.add(back);
+      const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.84, 12), coverMat);
+      spine.rotation.x = Math.PI / 2;
+      spine.position.set(-0.325, 0.105, 0);
       g.add(spine);
-      const bookmark = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.25), makeMat('#fbbf24', 0.7));
-      bookmark.position.set(0.1, 0.19, 0.34);
+      const picture = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.42), makeMat('#fef3c7', 0.9));
+      picture.position.set(0.08, 0.193, -0.02);
+      picture.rotation.x = -Math.PI / 2;
+      g.add(picture);
+      const bookmark = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.018, 0.28), makeMat('#fbbf24', 0.7));
+      bookmark.position.set(0.2, 0.19, 0.28);
       g.add(bookmark);
       break;
     }
     case 'paper': {
-      const sheet1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.82), makeMat('#fffef7', 0.9));
-      sheet1.position.y = 0.06;
-      sheet1.rotation.y = 0.15;
+      // Loose drawing sheets with slightly offset corners, pencil and visible colored sketch strokes.
+      const sheetMat = makeMat('#fffef7', 0.98);
+      const sheet1 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.012, 0.86), sheetMat);
+      sheet1.position.y = 0.025;
+      sheet1.rotation.y = 0.12;
       sheet1.castShadow = true;
       g.add(sheet1);
-      const sheet2 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.82), makeMat('#fef3c7', 0.9));
-      sheet2.position.set(0.05, 0.095, -0.02);
-      sheet2.rotation.y = -0.22;
+      const sheet2 = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.012, 0.8), makeMat('#f5edda', 0.98));
+      sheet2.position.set(0.045, 0.04, -0.025);
+      sheet2.rotation.y = -0.18;
       g.add(sheet2);
-      const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.54, 8), makeMat(ownerHex, 0.5));
+      const pencilMat = makeMat('#eab308', 0.52);
+      const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.58, 8), pencilMat);
       pencil.rotation.z = Math.PI / 2;
       pencil.rotation.y = 0.4;
-      pencil.position.set(0.05, 0.14, 0.05);
+      pencil.position.set(0.08, 0.065, 0.12);
       g.add(pencil);
+      const pencilTip = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.055, 8), makeMat('#64748b', 0.7));
+      pencilTip.rotation.z = -Math.PI / 2;
+      pencilTip.position.set(0.38, 0.065, 0.12);
+      g.add(pencilTip);
+      // Simple colored drawing marks sit just above the page surface.
+      const strokes = [
+        { x: -0.12, z: -0.13, w: 0.22, color: '#60a5fa' },
+        { x: 0.08, z: -0.02, w: 0.18, color: '#f472b6' },
+        { x: -0.04, z: 0.08, w: 0.26, color: '#f59e0b' },
+      ];
+      strokes.forEach((stroke) => {
+        const line = new THREE.Mesh(new THREE.BoxGeometry(stroke.w, 0.006, 0.018), makeMat(stroke.color, 0.85));
+        line.position.set(stroke.x, 0.052, stroke.z);
+        line.rotation.y = 0.25;
+        g.add(line);
+      });
       break;
     }
     case 'chair': {
