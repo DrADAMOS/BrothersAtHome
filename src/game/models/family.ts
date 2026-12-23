@@ -67,20 +67,35 @@ export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
   const body = new THREE.Group();
   root.add(body);
 
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.62), fur);
-  torso.position.y = 0.3;
+  // Rounded feline torso with a raised shoulder line and natural haunch volume.
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.32, 28, 20), fur);
+  torso.scale.set(0.78, 0.82, 1.28);
+  torso.position.set(0, 0.31, -0.04);
   torso.castShadow = true;
   body.add(torso);
 
-  const backStripe = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.08, 0.14), stripe);
-  backStripe.position.set(0, 0.43, -0.05);
+  const haunches = new THREE.Mesh(new THREE.SphereGeometry(0.235, 20, 16), fur);
+  haunches.scale.set(1.02, 0.95, 1.12);
+  haunches.position.set(0, 0.25, -0.27);
+  haunches.castShadow = true;
+  body.add(haunches);
+
+  // Soft dorsal tabby markings follow the back instead of floating as a box.
+  const backStripe = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 12), stripe);
+  backStripe.scale.set(0.28, 0.12, 0.8);
+  backStripe.position.set(0, 0.53, -0.05);
   body.add(backStripe);
 
-  [[-0.14, 0.2], [0.14, 0.2], [-0.14, -0.2], [0.14, -0.2]].forEach(([px, pz]) => {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.2, 8), cream);
-    leg.position.set(px, 0.1, pz);
+  // Four short articulated-looking legs with rounded paws.
+  [[-0.17, 0.2], [0.17, 0.2], [-0.17, -0.25], [0.17, -0.25]].forEach(([px, pz]) => {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.13, 4, 8), fur);
+    leg.position.set(px, 0.15, pz);
     leg.castShadow = true;
     body.add(leg);
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), cream);
+    paw.scale.set(1.12, 0.62, 1.28);
+    paw.position.set(px, 0.055, pz + 0.025);
+    body.add(paw);
   });
 
   // Unlockable Cat Bow-Tie
@@ -117,18 +132,24 @@ export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
 
   const head = new THREE.Group();
   head.position.set(0, 0.48, 0.32);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), fur);
-  skull.scale.set(1.05, 0.95, 0.95);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.225, 24, 18), fur);
+  skull.scale.set(1.0, 0.9, 1.08);
   skull.castShadow = true;
   head.add(skull);
 
-  [-0.12, 0.12].forEach((ex) => {
-    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 4), fur);
-    ear.position.set(ex, 0.19, 0.0);
-    ear.rotation.z = ex > 0 ? -0.22 : 0.22;
+  const innerEarMat = new THREE.MeshStandardMaterial({ color: '#d98a78', roughness: 0.92 });
+  [-0.135, 0.135].forEach((ex) => {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.092, 0.22, 12), fur);
+    ear.position.set(ex, 0.18, -0.005);
+    ear.rotation.z = ex > 0 ? -0.2 : 0.2;
+    ear.castShadow = true;
     head.add(ear);
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
-    eye.position.set(ex * 0.68, 0.03, 0.19);
+    const innerEar = new THREE.Mesh(new THREE.ConeGeometry(0.047, 0.145, 10), innerEarMat);
+    innerEar.position.set(ex, 0.185, 0.035);
+    innerEar.rotation.z = ex > 0 ? -0.2 : 0.2;
+    head.add(innerEar);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 10), eyeMat);
+    eye.position.set(ex * 0.68, 0.025, 0.195);
     head.add(eye);
   });
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), noseMat);
@@ -138,10 +159,14 @@ export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
 
   const tail = new THREE.Group();
   tail.position.set(0, 0.36, -0.32);
-  const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.48, 8), stripe);
-  tailMesh.position.set(0, 0.2, -0.08);
-  tailMesh.rotation.x = -0.5;
+  const tailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.36, 5, 10), fur);
+  tailMesh.position.set(0, 0.23, -0.12);
+  tailMesh.rotation.x = -0.72;
+  tailMesh.castShadow = true;
   tail.add(tailMesh);
+  const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.047, 12, 10), stripe);
+  tailTip.position.set(0, 0.39, -0.27);
+  tail.add(tailTip);
   body.add(tail);
 
   return {
