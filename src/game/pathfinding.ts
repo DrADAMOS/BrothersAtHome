@@ -65,7 +65,9 @@ export function findPath(start: Point, goal: Point, halfSize: number, radius: nu
   const coord = (i: number) => -halfSize + i * CELL;
   const index = (v: number) => Math.max(0, Math.min(size - 1, Math.round((v + halfSize) / CELL)));
   const point = (id: number): Point => [coord(id % size), coord(Math.floor(id / size))];
-  const heuristic = (id: number) => Math.hypot(point(id)[0] - goal[0], point(id)[1] - goal[1]);
+  // Avoid allocating temporary point tuples for every A* heuristic evaluation.
+  const heuristic = (id: number) =>
+    Math.hypot(coord(id % size) - goal[0], coord(Math.floor(id / size)) - goal[1]);
   const free = (cx: number, cz: number) =>
     cx >= 0 && cz >= 0 && cx < size && cz < size && isFree(coord(cx), coord(cz), radius, boxes);
 
@@ -83,19 +85,25 @@ export function findPath(start: Point, goal: Point, halfSize: number, radius: nu
     if (nearestId < 0) return [];
     first = nearestId;
   }
-  const cost = new Map<number, number>([[first, 0]]);
-  const parent = new Map<number, number>();
+  // The navigation grid is dense and bounded, so typed arrays are faster and
+  // allocate less garbage than per-search Map/Set nodes.
+  const total = size * size;
+  const cost = new Float64Array(total);
+  cost.fill(Infinity);
+  cost[first] = 0;
+  const parent = new Int32Array(total);
+  parent.fill(-1);
+  const closed = new Uint8Array(total);
   const open = new MinHeap();
   open.push({ id: first, priority: heuristic(first) });
-  const closed = new Set<number>();
   let best = first;
   let bestDistance = heuristic(first);
 
   while (open.size) {
     const current = open.pop()!;
     const id = current.id;
-    if (closed.has(id)) continue;
-    closed.add(id);
+    if (closed[id]) continue;
+    closed[id] = 1;
     const distance = heuristic(id);
     if (distance < bestDistance) { best = id; bestDistance = distance; }
     if (distance <= CELL) { best = id; break; }
@@ -106,17 +114,17 @@ export function findPath(start: Point, goal: Point, halfSize: number, radius: nu
       if (!free(nx, nz)) continue;
       if (dx && dz && (!free(cx + dx, cz) || !free(cx, cz + dz))) continue;
       const next = nz * size + nx;
-      if (closed.has(next)) continue;
-      const g = cost.get(id)! + Math.hypot(dx, dz) * CELL;
-      if (g >= (cost.get(next) ?? Infinity)) continue;
-      cost.set(next, g);
-      parent.set(next, id);
+      if (closed[next]) continue;
+      const nextCost = cost[id] + Math.hypot(dx, dz) * CELL;
+      if (nextCost >= cost[next]) continue;
+      cost[next] = nextCost;
+      parent[next] = id;
       open.push({ id: next, priority: g + heuristic(next) });
     }
   }
 
   const raw: Point[] = [];
-  for (let id: number | undefined = best; id !== undefined; id = parent.get(id)) raw.unshift(point(id));
+  for (let id = best; id >= 0; id = parent[id]) raw.unshift(point(id));
   raw.unshift(start);
   if (isFree(goal[0], goal[1], radius, boxes) && lineFree(raw[raw.length - 1], goal, radius, boxes)) raw.push(goal);
 
