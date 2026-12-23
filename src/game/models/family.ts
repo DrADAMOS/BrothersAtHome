@@ -138,6 +138,9 @@ export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
   head.add(skull);
 
   const innerEarMat = new THREE.MeshStandardMaterial({ color: '#d98a78', roughness: 0.92 });
+  const irisMat = new THREE.MeshStandardMaterial({ color: '#a8a34a', roughness: 0.32, metalness: 0.02 });
+  const pupilMat = new THREE.MeshStandardMaterial({ color: '#172018', roughness: 0.18 });
+  const eyeGlintMat = new THREE.MeshBasicMaterial({ color: '#fff9e8' });
   [-0.135, 0.135].forEach((ex) => {
     const ear = new THREE.Mesh(new THREE.ConeGeometry(0.092, 0.22, 12), fur);
     ear.position.set(ex, 0.18, -0.005);
@@ -148,13 +151,59 @@ export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
     innerEar.position.set(ex, 0.185, 0.035);
     innerEar.rotation.z = ex > 0 ? -0.2 : 0.2;
     head.add(innerEar);
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 10), eyeMat);
-    eye.position.set(ex * 0.68, 0.025, 0.195);
-    head.add(eye);
+
+    const eyeSocket = new THREE.Mesh(new THREE.SphereGeometry(0.043, 16, 12), cream);
+    eyeSocket.scale.set(1.0, 0.88, 0.42);
+    eyeSocket.position.set(ex * 0.68, 0.025, 0.185);
+    head.add(eyeSocket);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.029, 14, 10), irisMat);
+    iris.scale.set(0.9, 1.08, 0.48);
+    iris.position.set(ex * 0.68, 0.025, 0.207);
+    head.add(iris);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), pupilMat);
+    pupil.scale.set(0.8, 1.5, 0.5);
+    pupil.position.set(ex * 0.68, 0.025, 0.221);
+    head.add(pupil);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), eyeGlintMat);
+    glint.position.set(ex * 0.68 - 0.006, 0.037, 0.228);
+    head.add(glint);
   });
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), noseMat);
-  nose.position.set(0, -0.02, 0.21);
+
+  // Soft muzzle pads, a small mouth and fine whiskers give the face a readable feline profile.
+  const muzzleMat = new THREE.MeshStandardMaterial({ color: '#f8e8ca', roughness: 0.96 });
+  for (const side of [-1, 1]) {
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), muzzleMat);
+    muzzle.scale.set(1.0, 0.66, 0.58);
+    muzzle.position.set(side * 0.052, -0.065, 0.185);
+    head.add(muzzle);
+
+    for (let i = 0; i < 3; i++) {
+      const start = new THREE.Vector3(side * 0.09, -0.07 - i * 0.018, 0.205);
+      const end = new THREE.Vector3(side * (0.31 + (i % 2) * 0.025), -0.025 - i * 0.045, 0.17);
+      const curve = new THREE.CatmullRomCurve3([
+        start,
+        new THREE.Vector3((start.x + end.x) * 0.5, (start.y + end.y) * 0.5 + 0.018, 0.2),
+        end,
+      ]);
+      const whisker = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 8, 0.004, 5, false),
+        new THREE.MeshStandardMaterial({ color: '#e7d8c0', roughness: 0.9 }),
+      );
+      whisker.castShadow = false;
+      head.add(whisker);
+    }
+  }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), noseMat);
+  nose.scale.set(1.15, 0.78, 0.75);
+  nose.position.set(0, -0.02, 0.225);
   head.add(nose);
+  const mouth = new THREE.Mesh(
+    new THREE.TorusGeometry(0.026, 0.006, 5, 12, Math.PI),
+    new THREE.MeshStandardMaterial({ color: '#754b45', roughness: 0.85 }),
+  );
+  mouth.position.set(0, -0.105, 0.205);
+  mouth.rotation.z = Math.PI;
+  head.add(mouth);
   body.add(head);
 
   const tail = new THREE.Group();
