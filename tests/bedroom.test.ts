@@ -62,6 +62,22 @@ test('blue bedding is on the lower bunk and red bedding on the upper bunk', () =
   assert.ok(quilts[1].color.r > quilts[1].color.b, 'upper bunk should be red');
 });
 
+test('bedding uses physical cloth materials with a restrained fibre sheen', () => {
+  const bed = build().getObjectByName('bunk-bed')!;
+  const quilts = bed.children.filter(
+    (child): child is THREE.Mesh =>
+      child instanceof THREE.Mesh &&
+      child.material instanceof THREE.MeshPhysicalMaterial &&
+      child.material.side === THREE.DoubleSide,
+  );
+  assert.equal(quilts.length, 2);
+  quilts.forEach((mesh) => {
+    const material = mesh.material as THREE.MeshPhysicalMaterial;
+    assert.ok(material.sheen >= 0.2, 'quilt should retain a subtle fabric sheen');
+    assert.ok(material.roughness >= 0.9, 'quilt should remain matte at broad angles');
+  });
+});
+
 test('merged furniture stays within the draw-call and triangle budget', () => {
   let meshes = 0;
   let triangles = 0;
