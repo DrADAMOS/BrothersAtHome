@@ -31,6 +31,7 @@ import {
   findOption,
   type RoomCustomState,
 } from '../roomCustomization';
+import { buildBedroomFurniture } from './bedroom';
 
 export interface RoomBuildResult {
   group: THREE.Group;
@@ -415,10 +416,6 @@ function buildBedroomProps(
   maxAniso: number,
   bc: RoomCustomState['bedroom'],
 ): void {
-  const wood = new THREE.MeshStandardMaterial({ color: '#784c2b', roughness: 0.72 });
-  const woodLight = new THREE.MeshStandardMaterial({ color: '#a46e44', roughness: 0.76 });
-  const brass = new THREE.MeshStandardMaterial({ color: '#d4af37', metalness: 0.85, roughness: 0.25 });
-
   const rugOpt = findOption(BEDROOM_RUGS, bc.rug);
   const bedOpt = findOption(BEDROOM_BEDDINGS, bc.bedding);
 
@@ -434,137 +431,20 @@ function buildBedroomProps(
 
   // Back wall window & art
   g.add(buildWindow(0.8, 2.8, -9.85, 0, '#9bd2f5'));
-  g.add(buildFramedArt(-6.8, 3.1, -9.85, 0, '#dbeafe', '#f59e0b'));
+  g.add(buildFramedArt(-6.8, 4.3, -9.85, 0, '#dbeafe', '#f59e0b'));
   g.add(buildWallClock(-9.8, 3.1, -2.5, bedOpt.hex));
   g.children[g.children.length - 1].rotation.y = Math.PI / 2;
 
-  // Upholstered bed: softened frame, visible feet, mattress piping and naturally raised pillows.
-  const bed = new THREE.Group();
-  bed.position.set(-6.8, 0, -6.9);
-  const mattressMat = new THREE.MeshStandardMaterial({ color: '#f5f1e8', roughness: 0.98 });
-  const duvetMat = new THREE.MeshStandardMaterial({ color: bedOpt.hex, roughness: 0.94 });
-  const pillowMatA = new THREE.MeshStandardMaterial({ color: bedOpt.accent ?? '#e8d7b8', roughness: 0.98 });
-  const pillowMatB = new THREE.MeshStandardMaterial({ color: '#dce7ec', roughness: 0.98 });
-  addSoftBox(bed, 4.8, 0.48, 4.1, 0, 0.34, 0, wood, 0.16);
-  addSoftBox(bed, 4.92, 1.72, 0.34, 0, 0.98, -1.92, wood, 0.12);
-  // Four short tapered wooden feet.
-  for (const sx of [-2.05, 2.05]) for (const sz of [-1.65, 1.65]) {
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.42, 8), wood);
-    foot.position.set(sx, 0.16, sz);
-    bed.add(foot);
-  }
-  addSoftBox(bed, 4.42, 0.48, 3.78, 0, 0.72, 0.03, mattressMat, 0.2);
-  addSoftBox(bed, 4.46, 0.38, 2.55, 0, 0.91, 0.64, duvetMat, 0.22);
-  // Folded duvet band and subtle stitched edge.
-  addSoftBox(bed, 4.42, 0.13, 0.46, 0, 1.105, -0.28, new THREE.MeshStandardMaterial({ color: bedOpt.accent ?? '#e8d7b8', roughness: 0.98 }), 0.08);
-  addSoftBox(bed, 1.52, 0.3, 0.92, -1.08, 1.12, -1.23, pillowMatA, 0.2);
-  addSoftBox(bed, 1.52, 0.3, 0.92, 1.08, 1.12, -1.23, pillowMatB, 0.2);
-  // Small fabric seam lines across the pillows.
-  const seamMat = new THREE.MeshStandardMaterial({ color: '#b9b2a5', roughness: 1 });
-  for (const px of [-1.08, 1.08]) {
-    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.012, 0.62), seamMat);
-    seam.position.set(px, 1.275, -1.23);
-    bed.add(seam);
-  }
-  g.add(bed);
-
-  // Nightstand with inset drawer, brass pull and short feet.
-  addSoftBox(g, 1.35, 1.0, 1.28, -3.2, 0.58, -8.3, woodLight, 0.08);
-  addSoftBox(g, 1.12, 0.34, 0.045, -3.2, 0.78, -7.63, wood, 0.035, false);
-  addBox(g, 0.18, 0.07, 0.07, -3.2, 0.78, -7.58, brass, false);
-  for (const sx of [-0.48, 0.48]) for (const sz of [-0.43, 0.43]) {
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.28, 8), wood);
-    foot.position.set(-3.2 + sx, 0.14, -8.3 + sz);
-    g.add(foot);
-  }
-  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.42, 12), brass);
-  lampBase.position.set(-3.2, 1.26, -8.3);
-  g.add(lampBase);
-  const lampShade = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.24, 0.38, 0.44, 14),
-    new THREE.MeshStandardMaterial({ color: '#fef3c7', emissive: '#fbbf24', emissiveIntensity: 0.45, roughness: 0.85 }),
+  // Furniture footprints match the level colliders; see tests/bedroom.test.ts.
+  g.add(
+    buildBedroomFurniture({
+      maxAniso,
+      beddingAccent: bedOpt.accent ?? '#e8d7b8',
+      deskFlipped: bc.deskFlipped,
+      hasGamingChair: bc.activeAddons.includes('gamingChair'),
+    }),
   );
-  lampShade.position.set(-3.2, 1.65, -8.3);
-  g.add(lampShade);
-
-  // Detailed two-door wardrobe: recessed panels, moulded rails, plinth, hinges and metal handles.
-  const ward = new THREE.Group();
-  ward.position.set(7.05, 0, -8.15);
-  const wardBodyMat = new THREE.MeshStandardMaterial({ color: '#805337', roughness: 0.78 });
-  const wardDoorMat = new THREE.MeshStandardMaterial({ color: '#b98255', roughness: 0.68 });
-  const wardInsetMat = new THREE.MeshStandardMaterial({ color: '#a8734d', roughness: 0.82 });
-  addSoftBox(ward, 3.8, 3.8, 1.75, 0, 1.9, 0, wardBodyMat, 0.07);
-  // Door leaves and raised framing.
-  for (const side of [-1, 1]) {
-    const cx = side * 0.92;
-    addSoftBox(ward, 1.78, 3.45, 0.11, cx, 1.9, 0.89, wardDoorMat, 0.035, false);
-    // Upper and lower recessed decorative panels.
-    for (const py of [1.02, 2.63]) {
-      addSoftBox(ward, 1.36, 1.18, 0.035, cx, py, 0.958, wardInsetMat, 0.025, false);
-      for (const dx of [-0.73, 0.73]) addBox(ward, 0.045, 1.24, 0.045, cx + dx, py, 0.982, woodLight, false, false);
-      for (const dy of [-0.62, 0.62]) addBox(ward, 1.5, 0.045, 0.045, cx, py + dy, 0.982, woodLight, false, false);
-    }
-    // Two visible brass hinges along the outer edge.
-    for (const hy of [0.62, 3.12]) {
-      addBox(ward, 0.12, 0.26, 0.055, cx + side * 0.78, hy, 0.99, brass, false, false);
-    }
-  }
-  // Centre stile, crown moulding and recessed kick plate.
-  addBox(ward, 0.09, 3.52, 0.12, 0, 1.9, 0.97, wood, false, false);
-  addSoftBox(ward, 3.96, 0.18, 1.9, 0, 3.84, 0, woodLight, 0.05);
-  addSoftBox(ward, 3.84, 0.24, 1.82, 0, 0.15, 0, wood, 0.04);
-  // Vertical brushed-brass pulls, slightly separated from the door surface.
-  for (const hx of [-0.2, 0.2]) {
-    const pull = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.58, 10), brass);
-    pull.position.set(hx, 1.92, 1.075);
-    ward.add(pull);
-    for (const hy of [1.63, 2.21]) {
-      const mount = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), brass);
-      mount.position.set(hx, hy, 1.06);
-      ward.add(mount);
-    }
-  }
-  g.add(ward);
-
-  // Rearrangeable desk with four timber legs, drawer fronts and metal pulls.
-  const deskX = bc.deskFlipped ? -8.2 : 8.2;
-  const deskBackX = bc.deskFlipped ? -8.95 : 8.95;
-  const deskMonX = bc.deskFlipped ? -8.5 : 8.5;
-  addSoftBox(g, 1.92, 0.18, 4.08, deskX, 1.48, 0.5, woodLight, 0.055);
-  for (const dx of [-0.72, 0.72]) for (const dz of [-1.62, 1.62]) {
-    addSoftBox(g, 0.16, 1.38, 0.16, deskX + dx, 0.72, 0.5 + dz, wood, 0.035);
-  }
-  // Two shallow drawers on the player-facing long edge.
-  for (const dz of [-0.72, 0.72]) {
-    addSoftBox(g, 0.82, 0.38, 0.075, deskX, 1.2, 2.57 + dz, wood, 0.025, false);
-    addBox(g, 0.22, 0.045, 0.045, deskX, 1.2, 2.62 + dz, brass, false, false);
-  }
-  addBox(g, 0.22, 1.45, 3.8, deskBackX, 0.72, 0.5, wood);
-  addBox(g, 0.85, 0.62, 0.12, deskMonX, 1.88, 0.5, new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.3, metalness: 0.5 }));
   g.add(buildPottedPlant(8.1, 5.4, 0.9));
-
-  // Bookshelf (opposite side from desk)
-  const shelf = new THREE.Group();
-  shelf.position.set(bc.deskFlipped ? 8.4 : -8.4, 0, 1.3);
-  if (bc.deskFlipped) shelf.rotation.y = Math.PI;
-  addBox(shelf, 1.4, 3.2, 3.2, 0, 1.6, 0, wood);
-  const bookColors = ['#ef4444', '#3b82f6', '#fbbf24', '#10b981', '#a855f7'];
-  for (let row = 0; row < 3; row++) {
-    for (let i = 0; i < 5; i++) {
-      addBox(
-        shelf,
-        0.75,
-        0.58,
-        0.34,
-        0.24,
-        0.65 + row * 0.88,
-        -1.05 + i * 0.52,
-        new THREE.MeshStandardMaterial({ color: bookColors[(i + row) % bookColors.length], roughness: 0.7 }),
-        false,
-      );
-    }
-  }
-  g.add(shelf);
 
   // Addon: Fairy Lights
   if (bc.activeAddons.includes('fairyLights')) {
@@ -2305,7 +2185,7 @@ export function buildRoom(
         if (seenMat.has(mat)) return;
         seenMat.add(mat);
         const std = mat as THREE.MeshStandardMaterial;
-        for (const t of [std.map, std.bumpMap, std.roughnessMap, std.emissiveMap]) {
+        for (const t of [std.map, std.bumpMap, std.normalMap, std.roughnessMap, std.emissiveMap]) {
           if (t && !seenTex.has(t)) {
             seenTex.add(t);
             t.dispose();

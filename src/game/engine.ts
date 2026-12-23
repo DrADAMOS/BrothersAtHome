@@ -40,6 +40,7 @@ import {
   type PowerStarRig,
 } from './models/family';
 import { buildRoom, type RoomBuildResult } from './models/rooms';
+import { findPath, type Point } from './pathfinding';
 
 const _projVec = new THREE.Vector3();
 const _targetCamPos = new THREE.Vector3();
@@ -232,6 +233,7 @@ export class BrothersGameEngine {
   private spillRigs: SpillRig[] = [];
   private brothers: Record<Brother, BrotherRig>;
   private actorState: Record<Brother, ActorState>;
+  private aiNav: Partial<Record<Brother, { path: Point[]; goal: Point; level: string; age: number; stuck: number; last: Point }>> = {};
 
   private catRig: CatRig;
   private momRig: MomRig;
@@ -654,6 +656,7 @@ export class BrothersGameEngine {
   private loadLevel(levelIndex: number, resetSpawns: boolean) {
     const level: LevelConfig = LEVELS[levelIndex] ?? LEVELS[0];
     this.prevLevelIndex = levelIndex;
+    this.aiNav = {};
     this.challengeMessTimer = CHALLENGE_MESS_INTERVAL;
     this.challengeMessCount = 0;
     this.worldPopups = [];
@@ -1588,6 +1591,33 @@ export class BrothersGameEngine {
     }
   }
 
+  private navigateTo(brother: Brother, x: number, z: number, speed: number, dt: number, level: LevelConfig) {
+    const actor = this.actorState[brother];
+    let nav = this.aiNav[brother];
+    const moved = nav ? Math.hypot(actor.x - nav.last[0], actor.z - nav.last[1]) : 1;
+    const stuck = nav && moved < speed * dt * 0.25 ? nav.stuck + dt : 0;
+    const targetMoved = !nav || Math.hypot(x - nav.goal[0], z - nav.goal[1]) > 0.2;
+    if (!nav || nav.level !== level.id || nav.age > 0.75 || stuck > 0.4 || targetMoved) {
+      const boxes = [...level.colliders];
+      if (stuck > 0.4) {
+        const other = this.actorState[brother === 'zain' ? 'yasser' : 'zain'];
+        boxes.push({ minX: other.x - 0.5, maxX: other.x + 0.5, minZ: other.z - 0.5, maxZ: other.z + 0.5 });
+      }
+      nav = { path: findPath([actor.x, actor.z], [x, z], level.halfSize, PLAYER_RADIUS, boxes), goal: [x, z], level: level.id, age: 0, stuck: 0, last: [actor.x, actor.z] };
+      this.aiNav[brother] = nav;
+    } else {
+      nav.age += dt;
+      nav.stuck = stuck;
+      nav.last = [actor.x, actor.z];
+    }
+    while (nav.path.length && Math.hypot(nav.path[0][0] - actor.x, nav.path[0][1] - actor.z) < 0.2) nav.path.shift();
+    const next = nav.path[0];
+    if (!next) { actor.moving = false; return; }
+    const len = Math.hypot(next[0] - actor.x, next[1] - actor.z);
+    if (len <= 0.001) { actor.moving = false; return; }
+    this.moveActor(brother, (next[0] - actor.x) / len, (next[1] - actor.z) / len, speed, dt, level, false);
+  }
+
   private stepAIHelper(brother: Brother, speed: number, dt: number, level: LevelConfig) {
     const actor = this.actorState[brother];
     if (actor.aiCooldown > 0) {
@@ -1607,7 +1637,7 @@ export class BrothersGameEngine {
         this.depositCarriedItem(brother, true);
         actor.aiCooldown = level.isCompetitive ? 0.35 : 0.55;
       } else {
-        this.moveActor(brother, dx, dzOff, aiSpeed, dt, level, false);
+        this.navigateTo(brother, dz.position[0], dz.position[1], aiSpeed, dt, level);
       }
       return;
     }
@@ -1630,7 +1660,7 @@ export class BrothersGameEngine {
         this.pickUpItemRig(brother, targetItem, true);
         actor.aiCooldown = 0.35;
       } else {
-        this.moveActor(brother, dx, dz, aiSpeed, dt, level, false);
+        this.navigateTo(brother, targetItem.data.position[0], targetItem.data.position[2], aiSpeed, dt, level);
       }
       return;
     }
@@ -1652,7 +1682,7 @@ export class BrothersGameEngine {
         this.cleanSpillRig(brother, targetSpill, true);
         actor.aiCooldown = 0.6;
       } else {
-        this.moveActor(brother, dx, dz, aiSpeed, dt, level, false);
+        this.navigateTo(brother, targetSpill.data.position[0], targetSpill.data.position[1], aiSpeed, dt, level);
       }
       return;
     }
