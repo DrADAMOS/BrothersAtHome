@@ -20,6 +20,46 @@ export interface CharacterAssetOptions {
   roughness?: number;
 }
 
+function disposeCharacterResources(scene: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+  const skeletons = new Set<THREE.Skeleton>();
+
+  scene.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (mesh.geometry) geometries.add(mesh.geometry);
+    if (Array.isArray(mesh.material)) mesh.material.forEach((material) => materials.add(material));
+    else if (mesh.material) materials.add(mesh.material);
+
+    const skinned = object as THREE.SkinnedMesh;
+    if (skinned.isSkinnedMesh && skinned.skeleton) skeletons.add(skinned.skeleton);
+  });
+
+  const collectTextures = (value: unknown, seen = new Set<object>()): void => {
+    if (!value || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if ((value as THREE.Texture).isTexture) {
+      textures.add(value as THREE.Texture);
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((entry) => collectTextures(entry, seen));
+      return;
+    }
+    // Material uniforms and extension metadata can contain nested texture arrays.
+    Object.values(value).forEach((entry) => collectTextures(entry, seen));
+  };
+
+  materials.forEach((material) => {
+    Object.values(material).forEach((value) => collectTextures(value));
+    material.dispose();
+  });
+  geometries.forEach((geometry) => geometry.dispose());
+  textures.forEach((texture) => texture.dispose());
+  skeletons.forEach((skeleton) => skeleton.dispose());
+}
+
 /**
  * Loads a self-contained GLB/GLTF character without coupling it to game state.
  * The caller owns attachment to the scene and decides when the procedural
@@ -32,6 +72,12 @@ export async function loadAnimatedCharacterAsset(
 ): Promise<AnimatedCharacterAsset> {
   if (!Number.isFinite(options.height) || options.height <= 0) {
     throw new Error(`Character target height must be a positive finite number: ${options.height}`);
+  }
+  if (options.yaw !== undefined && !Number.isFinite(options.yaw)) {
+    throw new Error(`Character yaw must be finite: ${options.yaw}`);
+  }
+  if (options.roughness !== undefined && !Number.isFinite(options.roughness)) {
+    throw new Error(`Character roughness must be finite: ${options.roughness}`);
   }
 
   const gltf: GLTF = await loader.loadAsync(url);
@@ -57,6 +103,9 @@ export async function loadAnimatedCharacterAsset(
   const size = new THREE.Vector3();
   bounds.getSize(size);
   if (!Number.isFinite(size.y) || size.y <= 0) {
+    // A malformed GLB has already allocated GPU-side resources during loading.
+    // Release them before rejecting so repeated bad loads cannot leak memory.
+    disposeCharacterResources(scene);
     throw new Error(`Character asset has invalid bounds: ${url}`);
   }
 
@@ -103,31 +152,9 @@ export async function loadAnimatedCharacterAsset(
       disposed = true;
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
-      // GLTF resources are owned by this loaded asset. Dispose shared resources
-      // once even when several meshes reference the same geometry/material/map.
-      const geometries = new Set<THREE.BufferGeometry>();
-      const materials = new Set<THREE.Material>();
-      const textures = new Set<THREE.Texture>();
-      const skeletons = new Set<THREE.Skeleton>();
-      scene.traverse((object) => {
-        const mesh = object as THREE.Mesh;
-        if (mesh.geometry) geometries.add(mesh.geometry);
-        if (Array.isArray(mesh.material)) mesh.material.forEach((material) => materials.add(material));
-        else if (mesh.material) materials.add(mesh.material);
-        const skinned = object as THREE.SkinnedMesh;
-        if (skinned.isSkinnedMesh && skinned.skeleton) skeletons.add(skinned.skeleton);
-      });
-      materials.forEach((material) => {
-        for (const value of Object.values(material)) {
-          if (value && typeof value === 'object' && (value as THREE.Texture).isTexture) {
-            textures.add(value as THREE.Texture);
-          }
-        }
-        material.dispose();
-      });
-      geometries.forEach((geometry) => geometry.dispose());
-      textures.forEach((texture) => texture.dispose());
-      skeletons.forEach((skeleton) => skeleton.dispose());
+      // GLTF resources are owned by this loaded asset; shared references are
+      // collected and released once, including nested extension/uniform textures.
+      disposeCharacterResources(scene);
       actions.clear();
     },
   };
