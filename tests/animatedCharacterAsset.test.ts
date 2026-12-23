@@ -82,7 +82,7 @@ test('disposal releases owned GPU resources once and disables later updates', as
   const texture = new THREE.Texture();
   (mesh.material as THREE.MeshStandardMaterial).map = texture;
   const geometry = mesh.geometry;
-  const material = mesh.material;
+  const material = mesh.material as THREE.MeshStandardMaterial;
   let geometryDisposals = 0;
   let materialDisposals = 0;
   let textureDisposals = 0;
