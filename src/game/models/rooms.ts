@@ -466,8 +466,8 @@ function buildBedroomProps(
   addSoftBox(bed, 4.34, 0.10, 0.38, 0, lowerY + 0.51, -0.30, pillowMatA, 0.06);
   addSoftBox(bed, 1.55, 0.26, 0.82, -0.95, lowerY + 0.56, -1.18, pillowMatA, 0.16);
   addSoftBox(bed, 1.55, 0.26, 0.82, 0.95, lowerY + 0.56, -1.18, pillowMatB, 0.16);
-  // Lower safety rail at the open side.
-  addSoftBox(bed, 4.35, 0.24, 0.12, 0, lowerY + 0.62, 1.68, railMat, 0.045);
+  // Keep the lower bunk open toward the brothers and the centre of the room.
+  // The ladder is placed on this front-facing side for easy access.
 
   // Upper bunk frame and Yasser's red bedding.
   addSoftBox(bed, 4.55, 0.22, 3.75, 0, upperY - 0.22, 0, wood, 0.08);
@@ -477,22 +477,23 @@ function buildBedroomProps(
   addSoftBox(bed, 1.55, 0.26, 0.82, -0.95, upperY + 0.56, -1.18, pillowMatA, 0.16);
   addSoftBox(bed, 1.55, 0.26, 0.82, 0.95, upperY + 0.56, -1.18, pillowMatB, 0.16);
 
-  // Upper safety rails on both exposed sides, with a clear opening beside the ladder.
-  addSoftBox(bed, 4.25, 0.42, 0.12, 0, upperY + 0.76, 1.68, railMat, 0.045);
+  // Safety rails face the back and sides; the front side opens toward the brothers.
+  addSoftBox(bed, 2.85, 0.42, 0.12, -0.58, upperY + 0.76, 1.68, railMat, 0.045);
+  addSoftBox(bed, 0.48, 0.42, 0.12, 1.86, upperY + 0.76, 1.68, railMat, 0.045);
   addSoftBox(bed, 0.12, 0.42, 3.35, -2.08, upperY + 0.76, 0, railMat, 0.045);
   addSoftBox(bed, 0.12, 0.42, 3.35, 2.08, upperY + 0.76, 0, railMat, 0.045);
 
-  // Fixed wooden ladder on the right side, with evenly spaced non-slip rungs.
-  for (const x of [2.05, 2.62]) {
+  // Front-facing ladder: its opening points into the room toward Zain and Yasser.
+  for (const x of [1.12, 1.92]) {
     const side = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 2.85, 10), woodLight);
-    side.position.set(x, 1.5, 0.2);
+    side.position.set(x, 1.5, 1.98);
     bed.add(side);
   }
   for (let step = 0; step < 6; step++) {
     const y = 0.28 + step * 0.48;
-    const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.57, 10), woodLight);
+    const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.8, 10), woodLight);
     rung.rotation.z = Math.PI / 2;
-    rung.position.set(2.335, y, 0.2);
+    rung.position.set(1.52, y, 1.98);
     bed.add(rung);
   }
 
