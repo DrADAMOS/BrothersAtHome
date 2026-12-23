@@ -67,13 +67,48 @@ test('rejects invalid target heights before loading an asset', async () => {
   assert.equal(called, false);
 });
 
-test('rejects models with empty vertical bounds', async () => {
-  const scene = new THREE.Group();
-  const gltf = { scene, animations: [] };
+test('rejects non-finite import options before loading an asset', async () => {
+  let called = false;
+  const loader = {
+    loadAsync: async () => {
+      called = true;
+      return makeGltf();
+    },
+  } as unknown as GLTFLoader;
+
   await assert.rejects(
-    loadAnimatedCharacterAsset('/characters/empty.glb', { height: 1.5 }, loaderFor(gltf)),
+    loadAnimatedCharacterAsset('/characters/test.glb', { height: 1.5, yaw: Number.NaN }, loader),
+    /yaw must be finite/,
+  );
+  await assert.rejects(
+    loadAnimatedCharacterAsset('/characters/test.glb', { height: 1.5, roughness: Number.POSITIVE_INFINITY }, loader),
+    /roughness must be finite/,
+  );
+  assert.equal(called, false);
+});
+
+test('releases resources when a loaded model has invalid bounds', async () => {
+  const scene = new THREE.Group();
+  const geometry = new THREE.BoxGeometry(1, 0, 1);
+  const material = new THREE.MeshStandardMaterial();
+  const texture = new THREE.Texture();
+  material.map = texture;
+  scene.add(new THREE.Mesh(geometry, material));
+  let geometryDisposals = 0;
+  let materialDisposals = 0;
+  let textureDisposals = 0;
+  geometry.addEventListener('dispose', () => geometryDisposals++);
+  material.addEventListener('dispose', () => materialDisposals++);
+  texture.addEventListener('dispose', () => textureDisposals++);
+
+  await assert.rejects(
+    loadAnimatedCharacterAsset('/characters/flat.glb', { height: 1.5 }, loaderFor({ scene, animations: [] })),
     /invalid bounds/,
   );
+
+  assert.equal(geometryDisposals, 1);
+  assert.equal(materialDisposals, 1);
+  assert.equal(textureDisposals, 1);
 });
 
 test('disposal releases owned GPU resources once and disables later updates', async () => {
