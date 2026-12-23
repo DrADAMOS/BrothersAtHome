@@ -54,6 +54,15 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), makeMat('#94a3b8', 0.9));
       tuft.position.set(0, 0.31, 0);
       g.add(tuft);
+      // Subtle stitched seams and shallow fabric creases make it read as cloth.
+      [-1, 1].forEach((side) => {
+        const seam = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.009, 5, 20, Math.PI), makeMat('#d8dee8', 0.98));
+        seam.rotation.x = Math.PI / 2;
+        seam.rotation.z = side * 0.08;
+        seam.position.set(side * 0.12, 0.205, 0);
+        seam.scale.set(0.82, 0.72, 1);
+        g.add(seam);
+      });
       break;
     }
     case 'toy': {
@@ -116,6 +125,18 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       const tip = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), makeMat('#f59e0b', 0.28, 0.25));
       tip.position.y = 1.1;
       g.add(tip);
+      // Small shoulder joints, ear-side bolts and a lower service panel add toy-scale detail.
+      [-1, 1].forEach((side) => {
+        const joint = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), dark);
+        joint.position.set(side * 0.29, 0.49, 0);
+        g.add(joint);
+        const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), makeMat('#fbbf24', 0.3, 0.35));
+        bolt.position.set(side * 0.19, 0.88, 0.145);
+        g.add(bolt);
+      });
+      const lowerPanel = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.045), dark);
+      lowerPanel.position.set(0, 0.25, 0.17);
+      g.add(lowerPanel);
       break;
     }
     case 'book': {
@@ -143,6 +164,16 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       const bookmark = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.018, 0.28), makeMat('#fbbf24', 0.7));
       bookmark.position.set(0.2, 0.19, 0.28);
       g.add(bookmark);
+      // A visible picture-book cover illustration and fine page-edge lines.
+      const coverBadge = new THREE.Mesh(new THREE.CircleGeometry(0.115, 16), makeMat('#fbbf24', 0.78));
+      coverBadge.position.set(-0.1, 0.193, -0.06);
+      coverBadge.rotation.x = -Math.PI / 2;
+      g.add(coverBadge);
+      [-0.02, 0.015, 0.05].forEach((z) => {
+        const pageLine = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.008, 0.008), makeMat('#d6cbb3', 0.98));
+        pageLine.position.set(0.02, 0.12, z);
+        g.add(pageLine);
+      });
       break;
     }
     case 'paper': {
@@ -179,6 +210,18 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
         line.rotation.y = 0.25;
         g.add(line);
       });
+      // Childlike drawing: sun, simple house roof and two window marks.
+      const sun = new THREE.Mesh(new THREE.CircleGeometry(0.075, 14), makeMat('#fbbf24', 0.8));
+      sun.rotation.x = -Math.PI / 2;
+      sun.position.set(0.2, 0.058, -0.22);
+      g.add(sun);
+      const house = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.006, 0.13), makeMat('#fb7185', 0.82));
+      house.position.set(-0.22, 0.058, -0.2);
+      g.add(house);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.11, 4), makeMat('#60a5fa', 0.82));
+      roof.rotation.y = Math.PI / 4;
+      roof.position.set(-0.22, 0.115, -0.2);
+      g.add(roof);
       break;
     }
     case 'chair': {
@@ -1124,6 +1167,8 @@ export function createItemRig(
   root.add(haloMesh);
 
   const visualPivot = buildItemMesh(data.kind, ownerHex, ownerDark, roomPrefix, data.id);
+  // Bedroom clutter needs to remain readable at the room's wide camera distance.
+  if (roomPrefix === 'b') visualPivot.scale.setScalar(1.14);
   visualPivot.position.y = 0.14;
   root.add(visualPivot);
 
