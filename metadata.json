@@ -1,0 +1,6 @@
+{
+  "name": "Brothers at Home — الأخوان في البيت",
+  "description": "لعبة تعاونية ثلاثية الأبعاد بطلها الأخوان زين وياسر في 5 غرف ومراحل منزلية مليئة بالمهام والمكافآت.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

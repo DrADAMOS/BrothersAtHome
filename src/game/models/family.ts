@@ -1,0 +1,349 @@
+import * as THREE from 'three';
+import type { InteractiveChore } from '../levels';
+
+export interface CatRig {
+  root: THREE.Group;
+  body: THREE.Group;
+  tail: THREE.Group;
+  head: THREE.Group;
+  bowTieGroup: THREE.Group;
+  bellGroup: THREE.Group;
+  x: number;
+  z: number;
+  rot: number;
+  targetX: number;
+  targetZ: number;
+  waitTimer: number;
+  hopTimer: number;
+  pawCooldown: number;
+}
+
+export interface MomRig {
+  root: THREE.Group;
+  waveArm: THREE.Group;
+  head: THREE.Group;
+  x: number;
+  z: number;
+}
+
+export interface ChoreStationRig {
+  root: THREE.Group;
+  ringMesh: THREE.Mesh;
+  progressArc: THREE.Mesh;
+  beaconMesh: THREE.Mesh;
+  beaconMat: THREE.MeshStandardMaterial;
+  data: InteractiveChore;
+  progress: number; // 0..1
+  done: boolean;
+}
+
+export interface PowerStarRig {
+  root: THREE.Group;
+  star: THREE.Mesh;
+  ring: THREE.Mesh;
+  active: boolean;
+  kind: 'star' | 'cookie';
+  x: number;
+  z: number;
+  life: number;
+}
+
+export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
+  const root = new THREE.Group();
+  const fur = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.82 });
+  const stripe = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.85 });
+  const cream = new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.88 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.2 });
+  const noseMat = new THREE.MeshStandardMaterial({ color: '#fb7185', roughness: 0.5 });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.95),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false, opacity: 0.48 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.02;
+  root.add(shadow);
+
+  const body = new THREE.Group();
+  root.add(body);
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.62), fur);
+  torso.position.y = 0.3;
+  torso.castShadow = true;
+  body.add(torso);
+
+  const backStripe = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.08, 0.14), stripe);
+  backStripe.position.set(0, 0.43, -0.05);
+  body.add(backStripe);
+
+  [[-0.14, 0.2], [0.14, 0.2], [-0.14, -0.2], [0.14, -0.2]].forEach(([px, pz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.2, 8), cream);
+    leg.position.set(px, 0.1, pz);
+    leg.castShadow = true;
+    body.add(leg);
+  });
+
+  // Unlockable Cat Bow-Tie
+  const bowTieGroup = new THREE.Group();
+  bowTieGroup.position.set(0, 0.34, 0.33);
+  const bowMat = new THREE.MeshStandardMaterial({ color: '#e11d48', roughness: 0.45 });
+  const leftWing = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.14, 4), bowMat);
+  leftWing.rotation.z = -Math.PI / 2;
+  leftWing.position.x = -0.07;
+  const rightWing = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.14, 4), bowMat);
+  rightWing.rotation.z = Math.PI / 2;
+  rightWing.position.x = 0.07;
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), new THREE.MeshStandardMaterial({ color: '#fda4af' }));
+  bowTieGroup.add(leftWing, rightWing, knot);
+  bowTieGroup.visible = false;
+  body.add(bowTieGroup);
+
+  // Unlockable Cat Golden Bell Collar
+  const bellGroup = new THREE.Group();
+  bellGroup.position.set(0, 0.36, 0.24);
+  const collar = new THREE.Mesh(
+    new THREE.TorusGeometry(0.18, 0.025, 8, 16),
+    new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.5 }),
+  );
+  collar.rotation.x = Math.PI / 2.2;
+  const bell = new THREE.Mesh(
+    new THREE.SphereGeometry(0.065, 10, 10),
+    new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.9, roughness: 0.18, emissive: '#92400e', emissiveIntensity: 0.25 }),
+  );
+  bell.position.set(0, -0.09, 0.16);
+  bellGroup.add(collar, bell);
+  bellGroup.visible = false;
+  body.add(bellGroup);
+
+  const head = new THREE.Group();
+  head.position.set(0, 0.48, 0.32);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), fur);
+  skull.scale.set(1.05, 0.95, 0.95);
+  skull.castShadow = true;
+  head.add(skull);
+
+  [-0.12, 0.12].forEach((ex) => {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 4), fur);
+    ear.position.set(ex, 0.19, 0.0);
+    ear.rotation.z = ex > 0 ? -0.22 : 0.22;
+    head.add(ear);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
+    eye.position.set(ex * 0.68, 0.03, 0.19);
+    head.add(eye);
+  });
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), noseMat);
+  nose.position.set(0, -0.02, 0.21);
+  head.add(nose);
+  body.add(head);
+
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.36, -0.32);
+  const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.48, 8), stripe);
+  tailMesh.position.set(0, 0.2, -0.08);
+  tailMesh.rotation.x = -0.5;
+  tail.add(tailMesh);
+  body.add(tail);
+
+  return {
+    root,
+    body,
+    tail,
+    head,
+    bowTieGroup,
+    bellGroup,
+    x: 0.4,
+    z: 3.4,
+    rot: 0,
+    targetX: -2.2,
+    targetZ: 2.6,
+    waitTimer: 2.0,
+    hopTimer: 0,
+    pawCooldown: 18,
+  };
+}
+
+export function createMomRig(contactShadowTex: THREE.CanvasTexture): MomRig {
+  const root = new THREE.Group();
+  const dressMat = new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.85 });
+  const apronMat = new THREE.MeshStandardMaterial({ color: '#fef9c3', roughness: 0.9 });
+  const scarfMat = new THREE.MeshStandardMaterial({ color: '#fb7185', roughness: 0.82 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: '#f5c7a2', roughness: 0.68 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.2 });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.5, 1.5),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false, opacity: 0.55 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.022;
+  root.add(shadow);
+
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, 1.05, 16), dressMat);
+  skirt.position.y = 0.525;
+  skirt.castShadow = true;
+  root.add(skirt);
+
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.72, 0.08), apronMat);
+  apron.position.set(0, 0.58, 0.31);
+  root.add(apron);
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.33, 0.52, 16), dressMat);
+  torso.position.y = 1.24;
+  torso.castShadow = true;
+  root.add(torso);
+
+  const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.5, 10), dressMat);
+  leftArm.position.set(-0.36, 1.18, 0);
+  leftArm.rotation.z = 0.14;
+  root.add(leftArm);
+
+  const waveArm = new THREE.Group();
+  waveArm.position.set(0.34, 1.42, 0);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.45, 10), dressMat);
+  sleeve.position.y = -0.2;
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), skinMat);
+  hand.position.y = -0.45;
+  waveArm.add(sleeve, hand);
+  root.add(waveArm);
+
+  const head = new THREE.Group();
+  head.position.set(0, 1.72, 0);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.29, 18, 16), skinMat);
+  face.castShadow = true;
+  head.add(face);
+
+  const wrap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.72),
+    scarfMat,
+  );
+  wrap.rotation.x = -0.5;
+  wrap.position.set(0, 0.04, -0.04);
+  head.add(wrap);
+
+  [-0.095, 0.095].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
+    eye.position.set(ex, 0.02, 0.27);
+    head.add(eye);
+  });
+  const smile = new THREE.Mesh(
+    new THREE.TorusGeometry(0.065, 0.012, 6, 12, Math.PI),
+    new THREE.MeshBasicMaterial({ color: '#6b2c26' }),
+  );
+  smile.position.set(0, -0.09, 0.26);
+  smile.rotation.z = Math.PI;
+  head.add(smile);
+  root.add(head);
+
+  return { root, waveArm, head, x: 0, z: 7.4 };
+}
+
+export function createChoreStationRig(chore: InteractiveChore): ChoreStationRig {
+  const root = new THREE.Group();
+  root.position.set(chore.position[0], 0, chore.position[1]);
+
+  const ringMesh = new THREE.Mesh(
+    new THREE.RingGeometry(0.75, 0.96, 28),
+    new THREE.MeshBasicMaterial({
+      color: '#facc15',
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+    }),
+  );
+  ringMesh.rotation.x = -Math.PI / 2;
+  ringMesh.position.y = 0.04;
+  root.add(ringMesh);
+
+  // Inner progress fill ring (grows smoothly while holding E!)
+  const progressArc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.72, 28),
+    new THREE.MeshBasicMaterial({
+      color: '#34d399',
+      transparent: true,
+      opacity: 0.55,
+      side: THREE.DoubleSide,
+    }),
+  );
+  progressArc.rotation.x = -Math.PI / 2;
+  progressArc.position.y = 0.045;
+  progressArc.scale.setScalar(0.01);
+  progressArc.visible = false;
+  root.add(progressArc);
+
+  const beaconMat = new THREE.MeshStandardMaterial({
+    color: '#fde047',
+    emissive: '#eab308',
+    emissiveIntensity: 0.75,
+    roughness: 0.2,
+    metalness: 0.45,
+  });
+  const beaconMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), beaconMat);
+  beaconMesh.position.y = 1.15;
+  root.add(beaconMesh);
+
+  return { root, ringMesh, progressArc, beaconMesh, beaconMat, data: chore, progress: 0, done: false };
+}
+
+export function createPowerStarRig(contactShadowTex: THREE.CanvasTexture): PowerStarRig {
+  const root = new THREE.Group();
+  root.visible = false;
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.1, 1.1),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false, opacity: 0.45 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.02;
+  root.add(shadow);
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.55, 0.72, 20),
+    new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.05;
+  root.add(ring);
+
+  const star = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.34, 0),
+    new THREE.MeshStandardMaterial({
+      color: '#fde047',
+      emissive: '#f59e0b',
+      emissiveIntensity: 1.0,
+      metalness: 0.7,
+      roughness: 0.18,
+    }),
+  );
+  star.position.y = 0.95;
+  root.add(star);
+
+  return { root, star, ring, active: false, kind: 'star', x: 0, z: 0, life: 0 };
+}
+
+export function createAtmosphereMotes(isOutdoor: boolean): {
+  points: THREE.Points;
+  speeds: Float32Array;
+} {
+  const count = isOutdoor ? 64 : 42;
+  const pos = new Float32Array(count * 3);
+  const speeds = new Float32Array(count);
+
+  for (let i = 0; i < count; i++) {
+    pos[i * 3] = (Math.random() - 0.5) * 18;
+    pos[i * 3 + 1] = 0.7 + Math.random() * 4.2;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 18;
+    speeds[i] = 0.25 + Math.random() * 0.45;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    color: isOutdoor ? '#fef08a' : '#fffbeb',
+    size: isOutdoor ? 0.19 : 0.12,
+    transparent: true,
+    opacity: isOutdoor ? 0.78 : 0.48,
+    depthWrite: false,
+  });
+  const points = new THREE.Points(geo, mat);
+  return { points, speeds };
+}

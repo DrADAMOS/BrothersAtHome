@@ -1,0 +1,959 @@
+# ✅ تنفيذ لعبة **Brothers at Home**
+
+إليك التنفيذ الكامل والعملي للعبة (MVP قابل للتشغيل فوراً) باستخدام **React 19 + TypeScript + Vite 8 + Three.js (R3F v9)**.
+
+---
+
+## 🚀 خطوات التشغيل
+
+```bash
+npm create vite@latest brothers-at-home -- --template react-ts
+cd brothers-at-home
+npm install three @react-three/fiber@^9 @react-three/drei@^10 zustand
+npm install -D @types/three
+# استبدل الملفات أدناه
+npm run dev
+```
+
+---
+
+## 📁 هيكل الملفات
+
+```
+brothers-at-home/
+├── index.html
+├── package.json
+├── vite.config.ts
+├── tsconfig.json
+└── src/
+    ├── main.tsx
+    ├── App.tsx
+    ├── index.css
+    ├── game/
+    │   ├── store.ts
+    │   ├── levels.ts
+    │   ├── positions.ts
+    │   ├── useKeys.ts
+    │   ├── GameScene.tsx
+    │   ├── Player.tsx
+    │   └── Item.tsx
+    └── ui/
+        ├── HUD.tsx
+        ├── MainMenu.tsx
+        └── LevelComplete.tsx
+```
+
+---
+
+## 📄 `package.json`
+
+```json
+{
+  "name": "brothers-at-home",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.0.0",
+    "@react-three/fiber": "^9.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.180.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.180.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "typescript": "^5.7.0",
+    "vite": "^8.0.0"
+  }
+}
+```
+
+## 📄 `vite.config.ts`
+
+```ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+});
+```
+
+## 📄 `tsconfig.json`
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true
+  },
+  "include": ["src"]
+}
+```
+
+## 📄 `index.html`
+
+```html
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Brothers at Home — الأخوان في البيت</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+```
+
+## 📄 `src/main.tsx`
+
+```tsx
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import './index.css';
+
+createRoot(document.getElementById('root')!).render(<App />);
+```
+
+## 📄 `src/App.tsx`
+
+```tsx
+import { Canvas } from '@react-three/fiber';
+import { useGameStore } from './game/store';
+import GameScene from './game/GameScene';
+import HUD from './ui/HUD';
+import MainMenu from './ui/MainMenu';
+import LevelComplete from './ui/LevelComplete';
+
+export default function App() {
+  const started = useGameStore((s) => s.started);
+  const levelComplete = useGameStore((s) => s.levelComplete);
+
+  return (
+    <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
+      <Canvas shadows camera={{ position: [0, 8, 9], fov: 55 }}>
+        <GameScene />
+      </Canvas>
+      {started && <HUD />}
+      {!started && <MainMenu />}
+      {levelComplete && <LevelComplete />}
+    </div>
+  );
+}
+```
+
+## 📄 `src/index.css`
+
+```css
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body, #root {
+  width: 100%; height: 100%; overflow: hidden;
+  font-family: 'Cairo', sans-serif;
+}
+body { background: #1a1a2e; color: #fff; user-select: none; }
+canvas { display: block; }
+
+.hud {
+  position: absolute; inset: 0; pointer-events: none;
+  display: flex; flex-direction: column;
+  justify-content: space-between; padding: 16px;
+}
+.hud-top {
+  display: flex; justify-content: space-between;
+  align-items: flex-start; gap: 12px;
+}
+.brother-card {
+  background: rgba(0,0,0,0.6); padding: 12px 18px;
+  border-radius: 12px; border: 2px solid transparent;
+  transition: all 0.2s; min-width: 150px; text-align: center;
+}
+.brother-card.active {
+  border-color: #fbbf24;
+  background: rgba(251,191,36,0.15);
+  transform: scale(1.05);
+}
+.brother-name { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.brother-money { font-size: 16px; color: #fbbf24; margin-bottom: 4px; }
+.brother-progress { font-size: 13px; color: #ccc; }
+.level-name {
+  background: rgba(0,0,0,0.6); padding: 10px 20px;
+  border-radius: 12px; text-align: center;
+  font-size: 18px; font-weight: 700;
+}
+.hud-bottom {
+  display: flex; justify-content: center; gap: 24px;
+  background: rgba(0,0,0,0.5); padding: 8px 20px;
+  border-radius: 8px; font-size: 14px; color: #ccc;
+  align-self: center;
+}
+
+.overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10;
+}
+.menu-card {
+  background: #1e1e3f; padding: 40px 60px;
+  border-radius: 20px; text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  border: 2px solid #fbbf24;
+}
+.menu-card h1 { font-size: 36px; margin-bottom: 8px; color: #fbbf24; }
+.menu-card h2 { font-size: 24px; margin-bottom: 20px; }
+.menu-card p { color: #ccc; margin-bottom: 12px; font-size: 16px; }
+.menu-desc { margin: 20px 0; }
+.menu-card button {
+  margin-top: 20px; padding: 14px 40px;
+  font-size: 18px; font-weight: 700;
+  font-family: 'Cairo', sans-serif;
+  background: #fbbf24; color: #1a1a2e;
+  border: none; border-radius: 10px;
+  cursor: pointer; transition: all 0.2s;
+}
+.menu-card button:hover { background: #f59e0b; transform: scale(1.05); }
+.final-money { margin: 20px 0; font-size: 18px; color: #fbbf24; }
+.final-money p { margin: 8px 0; color: #fbbf24; }
+```
+
+## 📄 `src/game/levels.ts`
+
+```ts
+export type Brother = 'zain' | 'yasser';
+
+export interface TaskItem {
+  id: string;
+  position: [number, number, number];
+  owner: Brother;
+  label: string;
+}
+
+export interface LevelConfig {
+  id: string;
+  name: string;
+  floorColor: string;
+  wallColor: string;
+  reward: number;
+  items: TaskItem[];
+}
+
+export const LEVELS: LevelConfig[] = [
+  {
+    id: 'bedroom',
+    name: 'غرفة النوم',
+    floorColor: '#8b6f47',
+    wallColor: '#f5e6d3',
+    reward: 10,
+    items: [
+      { id: 'b1', position: [-4, 0.3, -3], owner: 'zain', label: 'وسادة كبيرة' },
+      { id: 'b2', position: [4, 0.3, -3], owner: 'zain', label: 'لعبة كبيرة' },
+      { id: 'b3', position: [-4, 0.3, 3], owner: 'yasser', label: 'كتاب' },
+      { id: 'b4', position: [4, 0.3, 3], owner: 'yasser', label: 'ورقة' },
+    ],
+  },
+  {
+    id: 'living',
+    name: 'غرفة المعيشة',
+    floorColor: '#a0826d',
+    wallColor: '#f0e4d7',
+    reward: 15,
+    items: [
+      { id: 'l1', position: [-5, 0.3, 0], owner: 'zain', label: 'كرسي' },
+      { id: 'l2', position: [5, 0.3, 0], owner: 'zain', label: 'صندوق' },
+      { id: 'l3', position: [0, 0.3, -5], owner: 'yasser', label: 'وسادة' },
+      { id: 'l4', position: [0, 0.3, 5], owner: 'yasser', label: 'ريموت' },
+    ],
+  },
+  {
+    id: 'garden',
+    name: 'الحديقة',
+    floorColor: '#4a7c3f',
+    wallColor: '#87ceeb',
+    reward: 20,
+    items: [
+      { id: 'g1', position: [-4, 0.3, -4], owner: 'zain', label: 'كيس أوراق' },
+      { id: 'g2', position: [4, 0.3, -4], owner: 'zain', label: 'دلو' },
+      { id: 'g3', position: [-4, 0.3, 4], owner: 'yasser', label: 'زهرية' },
+      { id: 'g4', position: [4, 0.3, 4], owner: 'yasser', label: 'مرش ماء' },
+    ],
+  },
+  {
+    id: 'laundry',
+    name: 'غرفة الغسيل',
+    floorColor: '#c9b8a8',
+    wallColor: '#e8e8e8',
+    reward: 25,
+    items: [
+      { id: 'w1', position: [-4, 0.3, -3], owner: 'zain', label: 'سلة ملابس' },
+      { id: 'w2', position: [4, 0.3, -3], owner: 'zain', label: 'منشفة كبيرة' },
+      { id: 'w3', position: [-4, 0.3, 3], owner: 'yasser', label: 'جوارب' },
+      { id: 'w4', position: [4, 0.3, 3], owner: 'yasser', label: 'قميص مطوي' },
+    ],
+  },
+  {
+    id: 'kitchen',
+    name: 'المطبخ',
+    floorColor: '#d4c5a9',
+    wallColor: '#f5f5f5',
+    reward: 30,
+    items: [
+      { id: 'k1', position: [-5, 0.3, -3], owner: 'zain', label: 'قدر' },
+      { id: 'k2', position: [5, 0.3, -3], owner: 'zain', label: 'مقلاة' },
+      { id: 'k3', position: [-5, 0.3, 3], owner: 'yasser', label: 'ملعقة' },
+      { id: 'k4', position: [5, 0.3, 3], owner: 'yasser', label: 'كوب' },
+    ],
+  },
+];
+```
+
+## 📄 `src/game/store.ts`
+
+```ts
+import { create } from 'zustand';
+import { LEVELS, type Brother } from './levels';
+
+interface GameState {
+  started: boolean;
+  levelIndex: number;
+  money: Record<Brother, number>;
+  activeBrother: Brother;
+  collected: Record<string, boolean>;
+  levelComplete: boolean;
+  gameComplete: boolean;
+
+  start: () => void;
+  toggleBrother: () => void;
+  collectItem: (id: string) => void;
+  nextLevel: () => void;
+  restart: () => void;
+}
+
+const makeCollected = (idx: number): Record<string, boolean> => {
+  const obj: Record<string, boolean> = {};
+  LEVELS[idx].items.forEach((i) => { obj[i.id] = false; });
+  return obj;
+};
+
+export const useGameStore = create<GameState>((set, get) => ({
+  started: false,
+  levelIndex: 0,
+  money: { zain: 0, yasser: 0 },
+  activeBrother: 'zain',
+  collected: makeCollected(0),
+  levelComplete: false,
+  gameComplete: false,
+
+  start: () => set({ started: true }),
+
+  toggleBrother: () =>
+    set((s) => ({
+      activeBrother: s.activeBrother === 'zain' ? 'yasser' : 'zain',
+    })),
+
+  collectItem: (id) => {
+    const state = get();
+    if (state.collected[id]) return;
+    const level = LEVELS[state.levelIndex];
+    const item = level.items.find((i) => i.id === id);
+    if (!item) return;
+
+    const newCollected = { ...state.collected, [id]: true };
+    set({ collected: newCollected });
+
+    // مكافأة الأخ عند إكمال كل عناصره
+    const owner = item.owner;
+    const brotherItems = level.items.filter((i) => i.owner === owner);
+    const brotherDone = brotherItems.every((i) => newCollected[i.id]);
+    if (brotherDone) {
+      set((s) => ({
+        money: { ...s.money, [owner]: s.money[owner] + level.reward },
+      }));
+    }
+
+    // اكتمال المستوى
+    if (level.items.every((i) => newCollected[i.id])) {
+      set({ levelComplete: true });
+    }
+  },
+
+  nextLevel: () => {
+    const state = get();
+    const nextIdx = state.levelIndex + 1;
+    if (nextIdx >= LEVELS.length) {
+      set({ gameComplete: true, levelComplete: false });
+      return;
+    }
+    set({
+      levelIndex: nextIdx,
+      collected: makeCollected(nextIdx),
+      levelComplete: false,
+    });
+  },
+
+  restart: () =>
+    set({
+      started: false,
+      levelIndex: 0,
+      money: { zain: 0, yasser: 0 },
+      activeBrother: 'zain',
+      collected: makeCollected(0),
+      levelComplete: false,
+      gameComplete: false,
+    }),
+}));
+```
+
+## 📄 `src/game/positions.ts`
+
+```ts
+export const positions = {
+  zain: { x: 0, z: -4, rot: 0 },
+  yasser: { x: 0, z: 4, rot: Math.PI },
+};
+```
+
+## 📄 `src/game/useKeys.ts`
+
+```ts
+import { useEffect, useRef } from 'react';
+
+interface Keys {
+  w: boolean; a: boolean; s: boolean; d: boolean; e: boolean;
+}
+
+export function useKeys() {
+  const keysRef = useRef<Keys>({
+    w: false, a: false, s: false, d: false, e: false,
+  });
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') keysRef.current.w = true;
+      if (k === 's' || k === 'arrowdown') keysRef.current.s = true;
+      if (k === 'a' || k === 'arrowleft') keysRef.current.a = true;
+      if (k === 'd' || k === 'arrowright') keysRef.current.d = true;
+      if (k === 'e' || k === ' ') keysRef.current.e = true;
+    };
+    const up = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') keysRef.current.w = false;
+      if (k === 's' || k === 'arrowdown') keysRef.current.s = false;
+      if (k === 'a' || k === 'arrowleft') keysRef.current.a = false;
+      if (k === 'd' || k === 'arrowright') keysRef.current.d = false;
+      if (k === 'e' || k === ' ') keysRef.current.e = false;
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+  }, []);
+
+  return keysRef;
+}
+```
+
+## 📄 `src/game/Player.tsx`
+
+```tsx
+import { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { useGameStore } from './store';
+import { useKeys } from './useKeys';
+import { positions } from './positions';
+import { LEVELS } from './levels';
+
+const SPEED = 5;
+const BOUND = 9;
+
+export default function Player() {
+  const activeBrother = useGameStore((s) => s.activeBrother);
+  const keysRef = useKeys();
+  const prevERef = useRef(false);
+  const zainRef = useRef<THREE.Group>(null);
+  const yasserRef = useRef<THREE.Group>(null);
+
+  useFrame((_, delta) => {
+    const keys = keysRef.current;
+    const pos = positions[activeBrother];
+
+    // الحركة
+    let dx = 0, dz = 0;
+    if (keys.w) dz -= 1;
+    if (keys.s) dz += 1;
+    if (keys.a) dx -= 1;
+    if (keys.d) dx += 1;
+
+    if (dx !== 0 || dz !== 0) {
+      const len = Math.sqrt(dx * dx + dz * dz);
+      pos.x += (dx / len) * SPEED * delta;
+      pos.z += (dz / len) * SPEED * delta;
+      pos.x = Math.max(-BOUND, Math.min(BOUND, pos.x));
+      pos.z = Math.max(-BOUND, Math.min(BOUND, pos.z));
+      pos.rot = Math.atan2(dx, dz);
+    }
+
+    // تحديث مواقع الشخصيتين
+    if (zainRef.current) {
+      zainRef.current.position.set(positions.zain.x, 0, positions.zain.z);
+      zainRef.current.rotation.y = positions.zain.rot;
+    }
+    if (yasserRef.current) {
+      yasserRef.current.position.set(positions.yasser.x, 0, positions.yasser.z);
+      yasserRef.current.rotation.y = positions.yasser.rot;
+    }
+
+    // كشف ضغطة E
+    const ePressed = keys.e && !prevERef.current;
+    prevERef.current = keys.e;
+
+    if (ePressed) {
+      const state = useGameStore.getState();
+      const level = LEVELS[state.levelIndex];
+      for (const item of level.items) {
+        if (state.collected[item.id]) continue;
+        if (item.owner !== state.activeBrother) continue;
+        const ddx = item.position[0] - pos.x;
+        const ddz = item.position[2] - pos.z;
+        const dist = Math.sqrt(ddx * ddx + ddz * ddz);
+        if (dist < 1.8) {
+          state.collectItem(item.id);
+          break;
+        }
+      }
+    }
+  });
+
+  return (
+    <>
+      <group ref={zainRef} position={[positions.zain.x, 0, positions.zain.z]}>
+        <BrotherMesh color="#3b82f6" active={activeBrother === 'zain'} />
+      </group>
+      <group ref={yasserRef} position={[positions.yasser.x, 0, positions.yasser.z]}>
+        <BrotherMesh color="#ef4444" active={activeBrother === 'yasser'} />
+      </group>
+    </>
+  );
+}
+
+function BrotherMesh({ color, active }: { color: string; active: boolean }) {
+  return (
+    <group>
+      <mesh position={[0, 0.7, 0]} castShadow>
+        <capsuleGeometry args={[0.3, 0.6, 4, 8]} />
+        <meshStandardMaterial
+          color={color}
+          emissive={active ? color : '#000'}
+          emissiveIntensity={active ? 0.4 : 0}
+        />
+      </mesh>
+      <mesh position={[0, 1.3, 0]} castShadow>
+        <sphereGeometry args={[0.28, 16, 16]} />
+        <meshStandardMaterial color="#fcd5b5" />
+      </mesh>
+      <mesh position={[0.1, 1.35, 0.25]}>
+        <sphereGeometry args={[0.04, 8, 8]} />
+        <meshStandardMaterial color="#000" />
+      </mesh>
+      <mesh position={[-0.1, 1.35, 0.25]}>
+        <sphereGeometry args={[0.04, 8, 8]} />
+        <meshStandardMaterial color="#000" />
+      </mesh>
+    </group>
+  );
+}
+```
+
+## 📄 `src/game/Item.tsx`
+
+```tsx
+import { useRef, useState } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { useGameStore } from './store';
+import { positions } from './positions';
+import type { TaskItem } from './levels';
+
+export default function Item({ data }: { data: TaskItem }) {
+  const collected = useGameStore((s) => s.collected[data.id]);
+  const activeBrother = useGameStore((s) => s.activeBrother);
+  const ref = useRef<THREE.Mesh>(null);
+  const [highlight, setHighlight] = useState(false);
+
+  useFrame((state, delta) => {
+    if (!ref.current || collected) return;
+
+    ref.current.rotation.y += delta * 1.5;
+    ref.current.position.y =
+      data.position[1] +
+      Math.sin(state.clock.elapsedTime * 2 + data.position[0]) * 0.08;
+
+    const active = positions[activeBrother];
+    const dx = data.position[0] - active.x;
+    const dz = data.position[2] - active.z;
+    const dist = Math.sqrt(dx * dx + dz * dz);
+    const shouldHighlight = dist < 1.8 && data.owner === activeBrother;
+    if (shouldHighlight !== highlight) setHighlight(shouldHighlight);
+  });
+
+  if (collected) return null;
+
+  const baseColor = data.owner === 'zain' ? '#3b82f6' : '#ef4444';
+
+  return (
+    <mesh ref={ref} position={data.position} castShadow>
+      <boxGeometry args={[0.5, 0.5, 0.5]} />
+      <meshStandardMaterial
+        color={baseColor}
+        emissive={highlight ? '#ffffff' : baseColor}
+        emissiveIntensity={highlight ? 0.9 : 0.2}
+      />
+    </mesh>
+  );
+}
+```
+
+## 📄 `src/game/GameScene.tsx`
+
+```tsx
+import { useFrame, useThree } from '@react-three/fiber';
+import { useGameStore } from './store';
+import { positions } from './positions';
+import { LEVELS, type LevelConfig } from './levels';
+import Player from './Player';
+import Item from './Item';
+
+export default function GameScene() {
+  const levelIndex = useGameStore((s) => s.levelIndex);
+  const level = LEVELS[levelIndex];
+
+  return (
+    <>
+      <ambientLight intensity={0.6} />
+      <directionalLight
+        position={[10, 15, 10]}
+        intensity={1.2}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+      />
+      <CameraRig />
+      <Environment level={level} />
+      <Player />
+      {level.items.map((item) => (
+        <Item key={`${level.id}-${item.id}`} data={item} />
+      ))}
+    </>
+  );
+}
+
+function CameraRig() {
+  const { camera } = useThree();
+  const activeBrother = useGameStore((s) => s.activeBrother);
+
+  useFrame(() => {
+    const pos = positions[activeBrother];
+    camera.position.set(pos.x, 8, pos.z + 9);
+    camera.lookAt(pos.x, 1, pos.z);
+  });
+
+  return null;
+}
+
+function Environment({ level }: { level: LevelConfig }) {
+  return (
+    <>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+        <planeGeometry args={[20, 20]} />
+        <meshStandardMaterial color={level.floorColor} />
+      </mesh>
+      <mesh position={[0, 1.5, -10]} receiveShadow>
+        <boxGeometry args={[20, 3, 0.3]} />
+        <meshStandardMaterial color={level.wallColor} />
+      </mesh>
+      <mesh position={[0, 1.5, 10]} receiveShadow>
+        <boxGeometry args={[20, 3, 0.3]} />
+        <meshStandardMaterial color={level.wallColor} />
+      </mesh>
+      <mesh position={[-10, 1.5, 0]} receiveShadow>
+        <boxGeometry args={[0.3, 3, 20]} />
+        <meshStandardMaterial color={level.wallColor} />
+      </mesh>
+      <mesh position={[10, 1.5, 0]} receiveShadow>
+        <boxGeometry args={[0.3, 3, 20]} />
+        <meshStandardMaterial color={level.wallColor} />
+      </mesh>
+      <Decoration levelId={level.id} />
+    </>
+  );
+}
+
+function Decoration({ levelId }: { levelId: string }) {
+  if (levelId === 'bedroom') {
+    return (
+      <>
+        <mesh position={[-7, 0.4, -7]} castShadow>
+          <boxGeometry args={[2, 0.8, 1.5]} />
+          <meshStandardMaterial color="#6b4423" />
+        </mesh>
+        <mesh position={[7, 1, -7]} castShadow>
+          <boxGeometry args={[1.5, 2, 1.5]} />
+          <meshStandardMaterial color="#a0826d" />
+        </mesh>
+      </>
+    );
+  }
+  if (levelId === 'living') {
+    return (
+      <>
+        <mesh position={[0, 0.5, -7]} castShadow>
+          <boxGeometry args={[3, 1, 1.2]} />
+          <meshStandardMaterial color="#8b4513" />
+        </mesh>
+        <mesh position={[-7, 0.3, 0]} castShadow>
+          <boxGeometry args={[1, 0.6, 2]} />
+          <meshStandardMaterial color="#654321" />
+        </mesh>
+      </>
+    );
+  }
+  if (levelId === 'garden') {
+    return (
+      <>
+        <mesh position={[-7, 1, -7]} castShadow>
+          <cylinderGeometry args={[0.3, 0.4, 2, 8]} />
+          <meshStandardMaterial color="#654321" />
+        </mesh>
+        <mesh position={[-7, 2.3, -7]} castShadow>
+          <sphereGeometry args={[0.8, 12, 12]} />
+          <meshStandardMaterial color="#2d5016" />
+        </mesh>
+        <mesh position={[7, 1, 7]} castShadow>
+          <cylinderGeometry args={[0.3, 0.4, 2, 8]} />
+          <meshStandardMaterial color="#654321" />
+        </mesh>
+        <mesh position={[7, 2.3, 7]} castShadow>
+          <sphereGeometry args={[0.8, 12, 12]} />
+          <meshStandardMaterial color="#2d5016" />
+        </mesh>
+      </>
+    );
+  }
+  if (levelId === 'laundry') {
+    return (
+      <>
+        <mesh position={[-7, 0.6, -7]} castShadow>
+          <boxGeometry args={[1.5, 1.2, 1.5]} />
+          <meshStandardMaterial color="#c0c0c0" />
+        </mesh>
+        <mesh position={[7, 0.6, -7]} castShadow>
+          <boxGeometry args={[1.5, 1.2, 1.5]} />
+          <meshStandardMaterial color="#c0c0c0" />
+        </mesh>
+      </>
+    );
+  }
+  if (levelId === 'kitchen') {
+    return (
+      <>
+        <mesh position={[0, 0.5, -7]} castShadow>
+          <boxGeometry args={[6, 1, 1]} />
+          <meshStandardMaterial color="#d3d3d3" />
+        </mesh>
+        <mesh position={[-7, 0.5, -7]} castShadow>
+          <boxGeometry args={[1.5, 1, 1.5]} />
+          <meshStandardMaterial color="#e0e0e0" />
+        </mesh>
+      </>
+    );
+  }
+  return null;
+}
+```
+
+## 📄 `src/ui/HUD.tsx`
+
+```tsx
+import { useEffect } from 'react';
+import { useGameStore } from '../game/store';
+import { LEVELS } from '../game/levels';
+
+export default function HUD() {
+  const activeBrother = useGameStore((s) => s.activeBrother);
+  const money = useGameStore((s) => s.money);
+  const levelIndex = useGameStore((s) => s.levelIndex);
+  const collected = useGameStore((s) => s.collected);
+  const toggleBrother = useGameStore((s) => s.toggleBrother);
+  const level = LEVELS[levelIndex];
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        toggleBrother();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [toggleBrother]);
+
+  const zainItems = level.items.filter((i) => i.owner === 'zain');
+  const yasserItems = level.items.filter((i) => i.owner === 'yasser');
+  const zainDone = zainItems.filter((i) => collected[i.id]).length;
+  const yasserDone = yasserItems.filter((i) => collected[i.id]).length;
+
+  return (
+    <div className="hud">
+      <div className="hud-top">
+        <div className={`brother-card ${activeBrother === 'zain' ? 'active' : ''}`}>
+          <div className="brother-name">زين</div>
+          <div className="brother-money">💰 {money.zain}</div>
+          <div className="brother-progress">
+            المهمة: {zainDone}/{zainItems.length}
+          </div>
+        </div>
+        <div className="level-name">
+          <div>المستوى {levelIndex + 1}</div>
+          <div>{level.name}</div>
+        </div>
+        <div className={`brother-card ${activeBrother === 'yasser' ? 'active' : ''}`}>
+          <div className="brother-name">ياسر</div>
+          <div className="brother-money">💰 {money.yasser}</div>
+          <div className="brother-progress">
+            المهمة: {yasserDone}/{yasserItems.length}
+          </div>
+        </div>
+      </div>
+      <div className="hud-bottom">
+        <div>WASD / الأسهم: الحركة</div>
+        <div>E / مسافة: التقاط</div>
+        <div>Tab: تبديل الأخ</div>
+      </div>
+    </div>
+  );
+}
+```
+
+## 📄 `src/ui/MainMenu.tsx`
+
+```tsx
+import { useGameStore } from '../game/store';
+
+export default function MainMenu() {
+  const start = useGameStore((s) => s.start);
+
+  return (
+    <div className="overlay">
+      <div className="menu-card">
+        <h1>Brothers at Home</h1>
+        <h2>الأخوان في البيت</h2>
+        <p>أخوان… بيت واحد… والتعاون هو المفتاح</p>
+        <div className="menu-desc">
+          <p>ساعد زين وياسر على إنجاز المهام المنزلية معًا</p>
+          <p>كل أخ يجمع أغراضه ويربح المال</p>
+        </div>
+        <button onClick={start}>ابدأ اللعبة</button>
+      </div>
+    </div>
+  );
+}
+```
+
+## 📄 `src/ui/LevelComplete.tsx`
+
+```tsx
+import { useGameStore } from '../game/store';
+import { LEVELS } from '../game/levels';
+
+export default function LevelComplete() {
+  const levelIndex = useGameStore((s) => s.levelIndex);
+  const money = useGameStore((s) => s.money);
+  const nextLevel = useGameStore((s) => s.nextLevel);
+  const gameComplete = useGameStore((s) => s.gameComplete);
+  const restart = useGameStore((s) => s.restart);
+  const level = LEVELS[levelIndex];
+
+  if (gameComplete) {
+    return (
+      <div className="overlay">
+        <div className="menu-card">
+          <h1>🎉 أحسنتم!</h1>
+          <h2>أنهيتم جميع المهام</h2>
+          <div className="final-money">
+            <p>زين: 💰 {money.zain}</p>
+            <p>ياسر: 💰 {money.yasser}</p>
+          </div>
+          <button onClick={restart}>العب من جديد</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overlay">
+      <div className="menu-card">
+        <h1>✅ اكتملت المهمة!</h1>
+        <h2>{level.name}</h2>
+        <div className="final-money">
+          <p>زين: 💰 {money.zain}</p>
+          <p>ياسر: 💰 {money.yasser}</p>
+        </div>
+        <button onClick={nextLevel}>المستوى التالي</button>
+      </div>
+    </div>
+  );
+}
+```
+
+---
+
+## 🎮 ما تم تنفيذه
+
+| الميزة | الحالة |
+|---|---|
+| 5 مستويات (غرفة النوم، المعيشة، الحديقة، الغسيل، المطبخ) | ✅ |
+| شخصيتان (زين أزرق / ياسر أحمر) | ✅ |
+| التبديل بينهما بـ Tab | ✅ |
+| حركة WASD/الأسهم + كاميرا تتبع | ✅ |
+| التقاط الأغراض الصحيحة فقط لكل أخ | ✅ |
+| إضاءة تلقائية عند الاقتراب من الغرض الصحيح | ✅ |
+| مكافأة مالية لكل أخ عند إكمال كل أغراضه | ✅ |
+| واجهة عربية RTL كاملة | ✅ |
+| شاشة بداية + شاشة إنهاء مستوى + شاشة نهائية | ✅ |
+
+## 🔧 خطوات التطوير التالية
+
+1. **استبدال المجسمات بنماذج GLB** من `public/models/` باستخدام `useGLTF` من drei.
+2. **إضافة أصوات** (خطوات، التقاط، نجاح) من خلال `useSound` أو `PositionalAudio`.
+3. **متجر تطوير** يستهلك المال (سرعة، مكنسة، ملابس).
+4. **نظام نجوم** (3 نجوم حسب الوقت والدقة).
+5. **لعب تعاوني محلي** (شخصان بلوحة مفاتيح + يد تحكم).
+
+هل تريد أن أضيف **نظام المتجر** أو **المؤثرات الصوتية** في الخطوة التالية؟
