@@ -8,6 +8,7 @@ export interface BrotherRig {
   root: THREE.Group;
   bodyTilt: THREE.Group;
   headGroup: THREE.Group;
+  eyeGroups: THREE.Group[];
   leftArm: THREE.Group;
   rightArm: THREE.Group;
   leftLeg: THREE.Group;
@@ -592,20 +593,26 @@ export function createBrotherRig(
   const sparkleGeo = new THREE.SphereGeometry(0.012, 6, 6);
   const sparkleMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 
+  const eyeGroups: THREE.Group[] = [];
   [-0.105, 0.105].forEach((ex) => {
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.set(ex, 0.01, 0.255);
+
     const eye = new THREE.Mesh(eyeGeo, eyeWhiteMat);
-    eye.position.set(ex, 0.01, 0.255);
     eye.scale.set(0.95, 1.1, 0.55);
-    headGroup.add(eye);
+    eyeGroup.add(eye);
 
     const pupil = new THREE.Mesh(pupilGeo, pupilMat);
-    pupil.position.set(ex, 0.01, 0.28);
+    pupil.position.set(0, 0, 0.025);
     pupil.scale.set(1, 1.15, 0.5);
-    headGroup.add(pupil);
+    eyeGroup.add(pupil);
 
     const sparkle = new THREE.Mesh(sparkleGeo, sparkleMat);
-    sparkle.position.set(ex + 0.016, 0.03, 0.295);
-    headGroup.add(sparkle);
+    sparkle.position.set(0.016, 0.02, 0.04);
+    eyeGroup.add(sparkle);
+
+    headGroup.add(eyeGroup);
+    eyeGroups.push(eyeGroup);
   });
 
   // Eyebrows
@@ -713,6 +720,7 @@ export function createBrotherRig(
     root,
     bodyTilt,
     headGroup,
+    eyeGroups,
     leftArm,
     rightArm,
     leftLeg,
