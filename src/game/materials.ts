@@ -197,8 +197,8 @@ function surfaceMaterial(
   anisotropy: number,
   params: THREE.MeshStandardMaterialParameters,
   relief: number,
-): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
+): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
     ...getSurfaceMaps(kind, anisotropy),
     color,
     normalScale: new THREE.Vector2(relief, relief),
@@ -206,24 +206,36 @@ function surfaceMaterial(
   });
 }
 
-/** Satin timber. */
+/** Satin timber: a restrained clear finish catches broad room highlights. */
 export const woodMaterial = (color: string, anisotropy: number) =>
-  surfaceMaterial('wood', color, anisotropy, { roughness: 0.92, metalness: 0 }, 0.55);
+  surfaceMaterial(
+    'wood', color, anisotropy,
+    { roughness: 0.78, metalness: 0, clearcoat: 0.12, clearcoatRoughness: 0.72 },
+    0.55,
+  );
 
-/** Matte woven cotton. */
+/** Woven cotton with a very soft fibre sheen, never a plastic gloss. */
 export const cottonMaterial = (color: string, anisotropy: number) =>
-  surfaceMaterial('weave', color, anisotropy, { roughness: 1, metalness: 0 }, 0.45);
+  surfaceMaterial(
+    'weave', color, anisotropy,
+    { roughness: 0.96, metalness: 0, sheen: 0.2, sheenRoughness: 0.96 },
+    0.45,
+  );
 
-/** Padded, stitched blanket. Double sided because blankets are thin sheets. */
+/** Padded, stitched blanket. A low cloth sheen reveals the quilted relief. */
 export const quiltMaterial = (color: string, anisotropy: number) =>
   surfaceMaterial(
     'quilt',
     color,
     anisotropy,
-    { roughness: 1, metalness: 0, side: THREE.DoubleSide },
+    { roughness: 0.98, metalness: 0, sheen: 0.28, sheenRoughness: 0.94, side: THREE.DoubleSide },
     0.8,
   );
 
 /** Brushed fittings: handles, hinges and screws. */
 export const brushedMetalMaterial = (color: string, anisotropy: number) =>
-  surfaceMaterial('brushed', color, anisotropy, { roughness: 0.42, metalness: 0.88 }, 0.3);
+  surfaceMaterial(
+    'brushed', color, anisotropy,
+    { roughness: 0.38, metalness: 0.82, clearcoat: 0.16, clearcoatRoughness: 0.38 },
+    0.3,
+  );
