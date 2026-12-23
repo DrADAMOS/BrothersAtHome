@@ -411,6 +411,73 @@ function buildFairyLightsGroup(isColorful: boolean): THREE.Group {
   return g;
 }
 
+function buildBedroomPendant(g: THREE.Group): void {
+  // A compact warm pendant adds a readable practical-light source without
+  // changing furniture footprints, collision volumes or player clearance.
+  const fixture = new THREE.Group();
+  fixture.name = 'bedroom-pendant';
+  fixture.position.set(0.2, 4.98, -0.25);
+
+  const brass = new THREE.MeshStandardMaterial({
+    color: '#a98249',
+    metalness: 0.72,
+    roughness: 0.34,
+  });
+  const opal = new THREE.MeshPhysicalMaterial({
+    color: '#fff1d5',
+    roughness: 0.32,
+    metalness: 0,
+    transmission: 0.08,
+    thickness: 0.12,
+    emissive: '#ffcf8b',
+    emissiveIntensity: 0.28,
+  });
+  const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.055, 20), brass);
+  canopy.position.y = 0.0;
+  fixture.add(canopy);
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.42, 10), brass);
+  stem.position.y = -0.22;
+  fixture.add(stem);
+
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.025, 8, 24), brass);
+  collar.position.y = -0.43;
+  collar.rotation.x = Math.PI / 2;
+  fixture.add(collar);
+
+  const shade = new THREE.Mesh(
+    new THREE.LatheGeometry([
+      new THREE.Vector2(0.12, 0),
+      new THREE.Vector2(0.22, -0.08),
+      new THREE.Vector2(0.42, -0.34),
+      new THREE.Vector2(0.44, -0.39),
+      new THREE.Vector2(0.4, -0.42),
+    ], 32),
+    opal,
+  );
+  shade.position.y = -0.43;
+  shade.castShadow = true;
+  fixture.add(shade);
+
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.105, 16, 12),
+    new THREE.MeshStandardMaterial({
+      color: '#fff4d6',
+      emissive: '#ffbd70',
+      emissiveIntensity: 1.35,
+      roughness: 0.25,
+    }),
+  );
+  bulb.position.y = -0.66;
+  fixture.add(bulb);
+
+  const glow = new THREE.PointLight('#ffd39b', 8, 12, 1.8);
+  glow.position.y = -0.72;
+  glow.castShadow = false;
+  fixture.add(glow);
+  g.add(fixture);
+}
+
 function buildBedroomProps(
   g: THREE.Group,
   maxAniso: number,
@@ -459,6 +526,8 @@ function buildBedroomProps(
     medallion.castShadow = false;
     g.add(medallion);
   }
+
+  buildBedroomPendant(g);
 
   // Back wall window & art
   g.add(buildWindow(0.8, 2.8, -9.85, 0, '#9bd2f5'));
