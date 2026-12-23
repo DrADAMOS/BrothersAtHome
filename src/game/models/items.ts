@@ -34,7 +34,7 @@ function makeMat(color: string, roughness = 0.65, metalness = 0.05): THREE.MeshS
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
 }
 
-function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: string): THREE.Group {
+function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: string, roomPrefix = '', itemId = ''): THREE.Group {
   const g = new THREE.Group();
 
   switch (kind) {
@@ -132,16 +132,51 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'box': {
-      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.58, 0.76), makeMat('#c28e54', 0.85));
-      crate.position.y = 0.29;
-      crate.castShadow = true;
-      g.add(crate);
-      const tape = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.60, 0.78), makeMat(ownerHex, 0.55));
-      tape.position.y = 0.295;
-      g.add(tape);
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.08, 0.82), makeMat('#a8743e', 0.8));
-      lid.position.y = 0.59;
-      g.add(lid);
+      if (roomPrefix === 'g') {
+        // Garden tool crate: open, slatted timber sides with a visible handle.
+        const wood = makeMat('#8b5a2b', 0.9);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.1, 0.58), makeMat('#a87542', 0.88));
+        base.position.y = 0.08;
+        g.add(base);
+        [-0.28, 0.28].forEach((x) => {
+          const end = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.48, 0.58), wood);
+          end.position.set(x, 0.32, 0);
+          g.add(end);
+        });
+        [-0.19, 0.02, 0.22].forEach((y) => {
+          const front = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.075, 0.07), wood);
+          front.position.set(0, y + 0.12, 0.27);
+          const back = front.clone();
+          back.position.z = -0.27;
+          g.add(front, back);
+        });
+        const handle = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 7, 12, Math.PI), makeMat('#cbd5e1', 0.35, 0.75));
+        handle.position.set(0, 0.58, 0);
+        handle.rotation.z = Math.PI;
+        g.add(handle);
+        // Small garden-tool handles make the crate read as outdoor equipment.
+        [-0.16, 0, 0.16].forEach((x, i) => {
+          const tool = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 7), makeMat(['#b77942', '#64748b', '#a16207'][i], 0.8));
+          tool.position.set(x, 0.47, 0);
+          tool.rotation.z = (i - 1) * 0.12;
+          g.add(tool);
+        });
+      } else {
+        // Living-room parcel: closed cardboard box with a broad packing-tape seam.
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.58, 0.76), makeMat('#c28e54', 0.85));
+        crate.position.y = 0.29;
+        crate.castShadow = true;
+        g.add(crate);
+        const tape = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.60, 0.78), makeMat('#e7c98b', 0.72));
+        tape.position.y = 0.295;
+        g.add(tape);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.08, 0.82), makeMat('#a8743e', 0.8));
+        lid.position.y = 0.59;
+        g.add(lid);
+        const label = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.018), makeMat('#fef3c7', 0.9));
+        label.position.set(0.18, 0.34, 0.393);
+        g.add(label);
+      }
       break;
     }
     case 'cushion': {
@@ -242,17 +277,49 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'basket': {
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.36, 0.46, 16), makeMat('#f8fafc', 0.72));
-      base.position.y = 0.23;
-      base.castShadow = true;
-      g.add(base);
-      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.43, 0.14, 16), makeMat(ownerHex, 0.68));
-      stripe.position.y = 0.36;
-      g.add(stripe);
-      const clothes = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), makeMat('#bae6fd', 0.92));
-      clothes.scale.set(1, 0.55, 1);
-      clothes.position.y = 0.48;
-      g.add(clothes);
+      if (itemId === 'w1') {
+        // Tall woven hamper with two side grips and folded fabric peeking out.
+        const wicker = makeMat('#b88952', 0.96);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.72, 18, 1, true), wicker);
+        body.position.y = 0.36;
+        body.castShadow = true;
+        g.add(body);
+        [0.12, 0.28, 0.44, 0.6].forEach((y) => {
+          const band = new THREE.Mesh(new THREE.TorusGeometry(0.34 - y * 0.035, 0.018, 6, 18), makeMat('#80552f', 0.98));
+          band.position.y = y;
+          g.add(band);
+        });
+        [-1, 1].forEach((side) => {
+          const grip = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.022, 6, 10, Math.PI), makeMat('#80552f', 0.95));
+          grip.position.set(side * 0.34, 0.48, 0);
+          grip.rotation.z = Math.PI / 2;
+          g.add(grip);
+        });
+        const clothes = new THREE.Mesh(new THREE.SphereGeometry(0.31, 12, 10), makeMat('#c4d9e8', 0.94));
+        clothes.scale.set(1, 0.38, 1);
+        clothes.position.y = 0.69;
+        g.add(clothes);
+      } else {
+        // Low ventilated plastic laundry basket, visibly different from the hamper.
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.36, 0.32, 16), makeMat('#e7edf0', 0.72));
+        base.position.y = 0.16;
+        base.castShadow = true;
+        g.add(base);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.045, 8, 18), makeMat('#f8fafc', 0.55));
+        rim.position.y = 0.34;
+        g.add(rim);
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2;
+          const slot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.035), makeMat('#7baab4', 0.72));
+          slot.position.set(Math.cos(a) * 0.405, 0.17, Math.sin(a) * 0.405);
+          slot.rotation.y = -a;
+          g.add(slot);
+        }
+        const clothes = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), makeMat('#bae6fd', 0.92));
+        clothes.scale.set(1, 0.42, 1);
+        clothes.position.y = 0.38;
+        g.add(clothes);
+      }
       break;
     }
     case 'towel': {
@@ -925,7 +992,7 @@ export function createItemRig(
   haloMesh.renderOrder = 1;
   root.add(haloMesh);
 
-  const visualPivot = buildItemMesh(data.kind, ownerHex, ownerDark);
+  const visualPivot = buildItemMesh(data.kind, ownerHex, ownerDark, roomPrefix, data.id);
   visualPivot.position.y = 0.14;
   root.add(visualPivot);
 
