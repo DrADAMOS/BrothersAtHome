@@ -119,7 +119,7 @@ export function findPath(start: Point, goal: Point, halfSize: number, radius: nu
       if (nextCost >= cost[next]) continue;
       cost[next] = nextCost;
       parent[next] = id;
-      open.push({ id: next, priority: g + heuristic(next) });
+      open.push({ id: next, priority: nextCost + heuristic(next) });
     }
   }
 
