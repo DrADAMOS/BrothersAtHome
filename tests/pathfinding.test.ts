@@ -53,6 +53,7 @@ test('start inside a collider still produces a finite exit path', () => {
   assert.ok(path.length > 0);
   assert.ok(path.every(([x,z]) => Number.isFinite(x) && Number.isFinite(z)));
   assert.deepEqual(path.at(-1),[3,0]);
+  assert.deepEqual(path.at(-1),[3,0]);
 });
 test('empty unobstructed path reaches the target', () => {
   const path = findPath([-2,-2],[2,2],6,R,[]);
