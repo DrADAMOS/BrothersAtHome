@@ -374,10 +374,17 @@ export function createBrotherRig(
   bodyTilt.add(leftLeg, rightLeg);
 
   // --- TORSO ---
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.31, 0.62, 16), clothMat);
+  // A softer, tapered torso silhouette replaces the toy-like straight cylinder.
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.255, 0.34, 6, 18), clothMat);
+  torso.scale.set(1.08, 1.0, 0.88);
   torso.position.y = 0.72;
   torso.castShadow = true;
   bodyTilt.add(torso);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.13, 0.16, 16), skinMat);
+  neck.position.set(0, 1.075, 0.015);
+  neck.castShadow = true;
+  bodyTilt.add(neck);
 
   // Rounded shoulder cap
   const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 10), clothMat);
@@ -521,8 +528,8 @@ export function createBrotherRig(
   headGroup.position.set(0, 1.29, 0.01);
   bodyTilt.add(headGroup);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 20, 18), skinMat);
-  head.scale.set(1.03, 0.98, 0.98);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 32, 24), skinMat);
+  head.scale.set(0.91, 1.04, 0.94);
   head.castShadow = true;
   headGroup.add(head);
 
@@ -588,15 +595,15 @@ export function createBrotherRig(
   }
 
   // Expressive Eyes
-  const eyeGeo = new THREE.SphereGeometry(0.056, 12, 10);
-  const pupilGeo = new THREE.SphereGeometry(0.032, 10, 8);
+  const eyeGeo = new THREE.SphereGeometry(0.043, 16, 12);
+  const pupilGeo = new THREE.SphereGeometry(0.025, 12, 10);
   const sparkleGeo = new THREE.SphereGeometry(0.012, 6, 6);
   const sparkleMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 
   const eyeGroups: THREE.Group[] = [];
   [-0.105, 0.105].forEach((ex) => {
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(ex, 0.01, 0.255);
+    eyeGroup.position.set(ex * 0.92, 0.005, 0.252);
 
     const eye = new THREE.Mesh(eyeGeo, eyeWhiteMat);
     eye.scale.set(0.95, 1.1, 0.55);
