@@ -167,7 +167,27 @@ function buildBunkBed(p: Palette, o: BedroomFurnitureOptions): THREE.Group {
   batch.box([0.8, 0.2, 0.05], [-1.35, 0.7, 1.84], zainPlaque, { radius: 0.02 });
   batch.box([0.8, 0.2, 0.05], [-1.35, 2.44, 1.84], yasserPlaque, { radius: 0.02 });
 
+  // Restrained warm night-light beneath the upper bunk. It adds a cinematic
+  // practical-light cue without changing the bed footprint or walkable space.
+  const underBunkGlow = new THREE.Mesh(
+    new THREE.BoxGeometry(2.75, 0.018, 0.035),
+    new THREE.MeshStandardMaterial({
+      color: '#f5c98b',
+      emissive: '#e6a65f',
+      emissiveIntensity: 0.42,
+      roughness: 0.72,
+    }),
+  );
+  underBunkGlow.position.set(0, 1.47, 1.69);
+  underBunkGlow.castShadow = false;
+  underBunkGlow.receiveShadow = false;
+
   const bed = batch.build();
+  bed.add(underBunkGlow);
+  const nightFill = new THREE.PointLight('#f3bd7b', 1.15, 3.2, 2);
+  nightFill.position.set(0, 1.42, 1.15);
+  nightFill.castShadow = false;
+  bed.add(nightFill);
   bed.name = 'bunk-bed';
   bed.position.set(-6.8, 0, -6.9);
   return bed;
