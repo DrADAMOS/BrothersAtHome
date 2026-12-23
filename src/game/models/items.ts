@@ -868,9 +868,27 @@ export function createItemRig(
   haloYasser: THREE.CanvasTexture,
   opts?: { hardSearch?: boolean; competitive?: boolean; haloGold?: THREE.CanvasTexture },
 ): ItemRig {
-  const isZain = data.owner === 'zain';
-  const ownerHex = opts?.competitive ? '#f59e0b' : isZain ? '#3b82f6' : '#ef4444';
-  const ownerDark = opts?.competitive ? '#b45309' : isZain ? '#1d4ed8' : '#b91c1c';
+  // Each room family has its own object-material palette. Ownership remains
+  // communicated by the floor halo, so the objects themselves do not all read
+  // as the same blue/red set when several rooms are viewed back-to-back.
+  const roomPrefix = data.id.match(/^[a-z]+/)?.[0] ?? '';
+  const roomPalettes: Record<string, [string, string]> = {
+    b: ['#7c8fc8', '#46588e'],       // bedroom: soft periwinkle
+    l: ['#c17a45', '#754326'],       // living: warm terracotta
+    g: ['#6d9b4d', '#365d2b'],       // garden: leaf green
+    w: ['#63a9b2', '#326a73'],       // laundry: clean aqua
+    k: ['#d18a54', '#874b2c'],       // kitchen: warm copper
+    bt: ['#55b9c4', '#28727c'],      // bathroom: fresh turquoise
+    gr: ['#8b929d', '#4c5561'],      // garage: workshop steel
+    dn: ['#c7a45c', '#80612c'],      // dining: ceramic gold
+    pl: ['#c879a5', '#814568'],      // playroom: playful rose
+    rf: ['#8b9b62', '#52613a'],      // rooftop: herb green
+    st: ['#8b82a8', '#51486d'],      // storage: muted explorer violet
+    pr: ['#d0a13f', '#805a19'],      // parts race: brass
+  };
+  const [roomAccent, roomAccentDark] = roomPalettes[roomPrefix] ?? ['#7c8fc8', '#46588e'];
+  const ownerHex = opts?.competitive ? '#f59e0b' : roomAccent;
+  const ownerDark = opts?.competitive ? '#b45309' : roomAccentDark;
 
   const root = new THREE.Group();
   root.position.set(data.position[0], 0, data.position[2]);
@@ -891,14 +909,14 @@ export function createItemRig(
 
   // Colored owner halo ring on floor (subtle in hard search rooms, gold in competitive race)
   const haloTex = opts?.competitive && opts.haloGold ? opts.haloGold : isZain ? haloZain : haloYasser;
-  const haloSize = opts?.hardSearch ? 0.98 : 1.52;
+  const haloSize = opts?.hardSearch ? 0.92 : 1.28;
   const haloMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(haloSize, haloSize),
     new THREE.MeshBasicMaterial({
       map: haloTex,
       transparent: true,
       depthWrite: false,
-      opacity: opts?.hardSearch ? (opts?.competitive ? 0.46 : 0.22) : 0.68,
+      opacity: opts?.hardSearch ? (opts?.competitive ? 0.42 : 0.18) : 0.48,
     }),
   );
   haloMesh.rotation.x = -Math.PI / 2;
