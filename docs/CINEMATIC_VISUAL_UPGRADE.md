@@ -78,3 +78,6 @@ The currently identified free realistic boy and tabby GLBs are static meshes wit
 - Added a compact brass-and-opal bedroom pendant with a warm practical point light, positioned above the room centre and kept clear of all gameplay footprints and colliders.
 
 The imported GLB loader remains an isolated capability; no unverified third-party character asset is bundled or substituted into the live game. The existing procedural rigs and all gameplay hooks remain authoritative until a properly rigged, licensed asset passes the acceptance checks above.
+
+- Upgraded the brothers' cloth, skin and footwear to physically based materials with restrained fabric sheen, soft skin response and controlled shoe clearcoat; refined sleeve seam detail and rounded eyebrow geometry without changing rig pivots or wardrobe contracts.
+- Refined Mishmish's coat response, warm tabby palette, paw silhouette and tail markings. New tail rings are children of the existing animated tail pivot, so the current idle animation remains intact.
