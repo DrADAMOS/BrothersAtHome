@@ -1,0 +1,54 @@
+# Cinematic Bedroom Visual Pass
+
+## Direction
+Stylized cinematic realism: believable materials, soft natural light, grounded proportions and expressive characters. Preserve the approachable family-game identity and the existing red/blue player color coding.
+
+## Scope and non-regression rules
+- First visual benchmark: the bedroom level only.
+- Keep gameplay systems, level identifiers, item and spill positions, colliders, navigation, pickups, drop-off zones, controls, save data, wardrobe options, room customization and localization behavior unchanged.
+- Keep the current bedroom layout and its gameplay clearances unless a change is proven safe against the level collider and reachability tests.
+- No new runtime asset dependency in the first pass; use procedural geometry/materials and existing Three.js facilities.
+- Do not merge this work into the milestone branch until visual and gameplay checks pass.
+
+## Implementation sequence
+
+### 0. Baseline and instrumentation
+- Record current bedroom screenshot, renderer settings, draw calls, triangle count and frame-time on a representative desktop and a mid-range device.
+- Identify the active branch and confirm the bedroom model used by the running build.
+- Run lint, tests and production build before visual changes.
+
+### 1. Bedroom environment
+- Introduce a small shared material palette for warm oak, painted plaster, brushed brass, cotton, linen, glass and ceramic.
+- Upgrade wood with restrained albedo variation, directional grain, bump/roughness response and bevel highlights.
+- Replace flat bedding blocks with layered mattress, duvet, folded blanket, pillow volumes, piping and subtle seam geometry.
+- Give curtains visible folds and believable fabric response; improve window glass and daylight without expensive real-time transmission.
+- Add restrained contact details: skirting, door/window trim, drawer gaps, handles, lamp shade and plant leaf variation.
+- Preserve furniture footprints and collider alignment.
+
+### 2. Cinematic lighting and camera
+- Use a warm key light from the bedroom window, a soft ambient/fill contribution and subtle bounce impression.
+- Tune ACES/AgX-compatible tone mapping, exposure and output color space consistently.
+- Enable soft shadow filtering only where supported; cap shadow map size and use a quality tier for weaker GPUs.
+- Add very restrained bloom only for emissive highlights; avoid washing out the room.
+- Preserve camera framing and HUD legibility; use gentle camera easing rather than intrusive depth-of-field blur.
+
+### 3. Character redesign
+- Replace the toy-like primitive silhouette with a more natural stylized-human proportion system: head, neck, shoulders, torso, arms, hands, legs and shoes.
+- Create distinct silhouettes for Zain and Yasser while preserving blue/red identity, relative age/height and existing rig attachment points.
+- Improve skin, hair and cloth materials; add facial features with readable expressions at gameplay camera distance.
+- Keep the existing BrotherRig contract, animation pivots, carry mount, active ring, guide arrow, wardrobe hooks and owner identity stable.
+- If external GLB assets are later introduced, load them asynchronously with a procedural fallback and explicit license/source records.
+
+### 4. Animation and interaction
+- Retain existing movement and interaction state machines.
+- Improve gait timing, foot planting, torso counter-swing, arm swing and pickup/drop poses without changing movement speed or interaction reach.
+- Validate carried-item attachment, high-five, cleaning and AI navigation after rig changes.
+
+### 5. Performance and acceptance
+- Reuse geometries and materials; avoid per-frame allocations and unnecessary transparent layers.
+- Track draw calls, triangles, texture memory and frame time before/after.
+- Acceptance: bedroom screenshot visibly improved; no clipping or collider regression; all existing tests, lint and build pass; controls, scoring, pickups, drop-offs, customization and AI navigation remain functional.
+- Test at desktop quality and a reduced quality tier.
+
+## First implementation slice
+Start with the bedroom material and detail pass. Keep character redesign as a separate follow-up commit so visual changes can be reviewed and reverted independently.
