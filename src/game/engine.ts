@@ -322,7 +322,7 @@ export class BrothersGameEngine {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const envScene = new RoomEnvironment();
     this.scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-    this.scene.environmentIntensity = 0.48;
+    this.scene.environmentIntensity = 0.34;
     envScene.dispose();
     pmrem.dispose();
 
@@ -336,9 +336,9 @@ export class BrothersGameEngine {
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       this.bloomPass = new UnrealBloomPass(
         new THREE.Vector2(Math.max(1, Math.floor(initW / 2)), Math.max(1, Math.floor(initH / 2))),
-        0.075, // restrained bloom: preserve highlights without washing out surfaces
-        0.24,
-        1.08,
+        0.045, // keep highlights crisp; avoid milky bloom on pale walls
+        0.22,
+        1.18,
       );
       this.composer.addPass(this.bloomPass);
       this.composer.addPass(new OutputPass());
@@ -547,20 +547,20 @@ export class BrothersGameEngine {
     } else {
       this.scene.background = new THREE.Color(level.skyColor);
       this.scene.fog = level.isOutdoor
-        ? new THREE.Fog(level.fogColor, level.fogNear, level.fogFar)
+        ? new THREE.Fog(level.fogColor, level.fogNear + 5, level.fogFar + 14)
         : new THREE.Fog(level.fogColor, Math.max(level.fogNear + 24, 52), level.fogFar + 58);
-      this.renderer.toneMappingExposure = level.isOutdoor ? 0.82 : 0.74;
-      this.scene.environmentIntensity = level.id === 'storage' ? 0.38 : (level.isOutdoor ? 0.46 : 0.43);
+      this.renderer.toneMappingExposure = level.isOutdoor ? 0.88 : 0.82;
+      this.scene.environmentIntensity = level.id === 'storage' ? 0.32 : (level.isOutdoor ? 0.38 : 0.34);
       this.keyLight.color.set(level.keyColor);
       this.keyLight.position.set(11, 18, 12);
-      this.keyLight.intensity = level.keyIntensity * (level.isOutdoor ? 0.82 : 0.84);
+      this.keyLight.intensity = level.keyIntensity * (level.isOutdoor ? 0.74 : 0.78);
       this.hemiLight.color.set(level.hemiSky);
       this.hemiLight.groundColor.set(level.hemiGround);
-      this.hemiLight.intensity = level.hemiIntensity * (level.isOutdoor ? 0.86 : 0.76);
+      this.hemiLight.intensity = level.hemiIntensity * (level.isOutdoor ? 0.78 : 0.70);
       this.rimLight.color.set('#9ec5ff');
       this.rimLight.intensity = 0.38;
       this.bounceLight.color.set(level.id === 'storage' ? '#ffe0a8' : '#fff3dc');
-      this.bounceLight.intensity = level.isOutdoor ? 0 : level.id === 'storage' ? 7.5 : 8.5;
+      this.bounceLight.intensity = level.isOutdoor ? 0 : level.id === 'storage' ? 6.2 : 6.8;
     }
   }
 
