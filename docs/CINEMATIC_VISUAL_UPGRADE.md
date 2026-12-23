@@ -68,3 +68,12 @@ The runtime loader lives in `src/game/models/animatedCharacterAsset.ts`. It load
 
 ### Current asset limitation
 The currently identified free realistic boy and tabby GLBs are static meshes without skeletons or animation clips. They are useful visual references, but are not acceptable runtime replacements. A rigged adult human or voxel cat is not an acceptable final substitute for the child characters or the naturalistic pet direction.
+
+## December 23 implementation update
+
+- Added a more expressive cat face: layered eye highlights, olive irises, soft muzzle pads, a small mouth and fine whiskers. Existing cat rig pivots and movement state remain unchanged.
+- Added a stitched accent border and corner medallions to the bedroom rug. All new details sit on the existing rug surface and do not alter level geometry or colliders.
+- Reworked A* search bookkeeping to use bounded typed arrays for costs, parents and closed nodes instead of allocating Maps and Sets on every route search. The binary min-heap and collision-aware path smoothing are retained.
+- Explicitly dispose of the PMREM-generated scene environment texture when the game engine is torn down to reduce GPU resource retention across restarts.
+
+The imported GLB loader remains an isolated capability; no unverified third-party character asset is bundled or substituted into the live game. The existing procedural rigs and all gameplay hooks remain authoritative until a properly rigged, licensed asset passes the acceptance checks above.
