@@ -195,7 +195,7 @@ function surfaceMaterial(
   kind: SurfaceKind,
   color: string,
   anisotropy: number,
-  params: THREE.MeshStandardMaterialParameters,
+  params: THREE.MeshPhysicalMaterialParameters,
   relief: number,
 ): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({
