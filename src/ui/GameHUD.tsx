@@ -64,7 +64,8 @@ export default function GameHUD({
   const lang = useGameStore((s) => s.lang);
   const levelIndex = useGameStore((s) => s.levelIndex);
   const controlMode = useGameStore((s) => s.controlMode);
-  const challengeMode = useGameStore((s) => s.challengeMode);\n  const difficulty = useGameStore((s) => s.difficulty);
+  const challengeMode = useGameStore((s) => s.challengeMode);
+  const difficulty = useGameStore((s) => s.difficulty);
   const rushMode = useGameStore((s) => s.rushMode);
   const rushTimeLeft = useGameStore((s) => s.rushTimeLeft);
   const rushScore = useGameStore((s) => s.rushScore);
