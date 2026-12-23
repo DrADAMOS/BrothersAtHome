@@ -97,7 +97,6 @@ export default function NeighborhoodModal() {
   const beaconVisibleRef = useRef<boolean>(false);
   const walkersRef = useRef<NeighborhoodWalker[]>([]);
   const [travelStatus, setTravelStatus] = useState('');
-  const travelStatusRef = useRef('');
 
   const hasBeacon = ownedItems.includes('ps5') || ownedItems.includes('gaming_pc');
 
@@ -106,7 +105,7 @@ export default function NeighborhoodModal() {
     if (walkers.length !== 2) return;
     const base = destination === 'market'
       ? [[-15, 13], [-15, 16], [0, 16], [15, 16], [15, 11]]
-      : [[-15, 13], [-15, 16], [-15, 5], [-15, -5], [-15, -12]];
+      : [[-15, 13], [-15, 16], [-28, 16], [-28, -16], [-15, -16], [-15, -12]];
     walkers.forEach((walker, index) => {
       const lane = index === 0 ? -0.72 : 0.72;
       walker.points = base.map(([x, z], pointIndex) =>
@@ -120,7 +119,6 @@ export default function NeighborhoodModal() {
     setTravelStatus(destination === 'market'
       ? (lang === 'en' ? 'Zain and Yasser are walking to the supermarket…' : 'زين وياسر بالطريق إلى السوبرماركت…')
       : (lang === 'en' ? 'Zain and Yasser are walking to school…' : 'زين وياسر بالطريق إلى المدرسة…'));
-    travelStatusRef.current = destination;
     setFocusedBlock('overview');
   };
 
@@ -369,7 +367,6 @@ export default function NeighborhoodModal() {
           ? (lang === 'en' ? 'They arrived at the supermarket!' : 'وصلوا للسوبرماركت!')
           : (lang === 'en' ? 'They arrived at school!' : 'وصلوا إلى المدرسة!');
         setTravelStatus(message);
-        travelStatusRef.current = '';
       }
 
       // Gentle living neighborhood animations
@@ -428,7 +425,7 @@ export default function NeighborhoodModal() {
       envTarget.dispose();
       renderer.dispose();
     };
-  }, [neighborhoodOpen, lightingMode]);
+  }, [neighborhoodOpen, lightingMode, lang]);
 
   if (!neighborhoodOpen) return null;
 
