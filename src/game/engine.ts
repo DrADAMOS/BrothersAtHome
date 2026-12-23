@@ -2823,6 +2823,9 @@ export class BrothersGameEngine {
 
     this.bloomPass?.dispose();
     this.composer?.dispose();
+    // The PMREM environment texture is owned by this engine instance.
+    // Release it explicitly so restarting a game does not retain GPU memory.
+    this.scene.environment?.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {
       this.container.removeChild(this.renderer.domElement);
