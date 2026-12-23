@@ -224,19 +224,43 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'bucket': {
-      const tub = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.28, 0.62, 16), makeMat(ownerHex, 0.38, 0.2));
-      tub.position.y = 0.31;
+      const isSmallGardenPail = itemId === 'g6';
+      const height = isSmallGardenPail ? 0.38 : 0.62;
+      const radius = isSmallGardenPail ? 0.3 : 0.38;
+      const tub = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius * 0.74, height, 18, 1, true),
+        makeMat(isSmallGardenPail ? '#4b9a73' : '#7c9b9d', 0.42, isSmallGardenPail ? 0.08 : 0.62),
+      );
+      tub.position.y = height / 2;
       tub.castShadow = true;
       g.add(tub);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.028, 8, 20), makeMat('#cbd5e1', 0.28, 0.78));
+      rim.position.y = height;
+      g.add(rim);
       const water = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.33, 0.33, 0.04, 16),
-        new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.12, metalness: 0.1 }),
+        new THREE.CircleGeometry(radius * 0.84, 18),
+        new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.12, metalness: 0.1, side: THREE.DoubleSide }),
       );
-      water.position.y = 0.56;
+      water.rotation.x = -Math.PI / 2;
+      water.position.y = height - 0.025;
       g.add(water);
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.028, 8, 20, Math.PI), makeMat('#94a3b8', 0.25, 0.85));
-      handle.position.y = 0.58;
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.028, 8, 20, Math.PI), makeMat('#94a3b8', 0.25, 0.85));
+      handle.position.y = height + 0.02;
       g.add(handle);
+      if (!isSmallGardenPail) {
+        // Galvanized garden bucket: two reinforced bands and a side grip.
+        [0.16, 0.46].forEach((y) => {
+          const band = new THREE.Mesh(new THREE.TorusGeometry(radius * (y < 0.2 ? 0.82 : 0.96), 0.018, 6, 18), makeMat('#dbe4e8', 0.24, 0.82));
+          band.position.y = y;
+          g.add(band);
+        });
+      } else {
+        // Small green watering pail with a visible pouring lip.
+        const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.18, 10), makeMat('#b8d8c2', 0.38));
+        lip.position.set(radius * 0.82, height * 0.72, 0);
+        lip.rotation.z = -Math.PI / 2;
+        g.add(lip);
+      }
       break;
     }
     case 'vase': {
@@ -323,17 +347,36 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'towel': {
-      const roll = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.18, 0.54), makeMat('#ffffff', 0.94));
-      roll.position.y = 0.09;
-      roll.castShadow = true;
-      g.add(roll);
-      const mid = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.48), makeMat(ownerHex, 0.92));
-      mid.position.y = 0.26;
-      mid.castShadow = true;
-      g.add(mid);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.14, 0.42), makeMat('#fde68a', 0.92));
-      top.position.y = 0.41;
-      g.add(top);
+      if (roomPrefix === 'bt') {
+        // Bathroom hand towel: compact folded rectangle with a stitched border.
+        const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.12, 0.38), makeMat('#dbeafe', 0.96));
+        cloth.position.y = 0.08;
+        cloth.castShadow = true;
+        g.add(cloth);
+        const fold = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.07, 0.16), makeMat('#93c5fd', 0.96));
+        fold.position.set(0, 0.17, 0.04);
+        g.add(fold);
+        [-0.23, 0.23].forEach((x) => {
+          const stitch = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.012, 0.32), makeMat('#2563eb', 0.8));
+          stitch.position.set(x, 0.145, 0);
+          g.add(stitch);
+        });
+      } else {
+        // Laundry towels: a taller stack of plush folded bath towels with visible hems.
+        const colors = ['#f8fafc', '#63a9b2', '#fde68a'];
+        [0, 1, 2].forEach((i) => {
+          const layer = new THREE.Mesh(
+            new THREE.BoxGeometry(0.76 - i * 0.07, 0.17, 0.54 - i * 0.06),
+            makeMat(colors[i], 0.96),
+          );
+          layer.position.set(i % 2 ? 0.025 : -0.015, 0.085 + i * 0.17, i % 2 ? -0.015 : 0.015);
+          layer.castShadow = true;
+          g.add(layer);
+          const hem = new THREE.Mesh(new THREE.BoxGeometry(0.62 - i * 0.06, 0.018, 0.025), makeMat(i === 1 ? '#326a73' : '#d6b978', 0.9));
+          hem.position.set(layer.position.x, 0.13 + i * 0.17, 0.54 / 2 - i * 0.03 + 0.008);
+          g.add(hem);
+        });
+      }
       break;
     }
     case 'socks': {
