@@ -30,6 +30,10 @@ export async function loadAnimatedCharacterAsset(
   options: CharacterAssetOptions,
   loader = new GLTFLoader(),
 ): Promise<AnimatedCharacterAsset> {
+  if (!Number.isFinite(options.height) || options.height <= 0) {
+    throw new Error(`Character target height must be a positive finite number: ${options.height}`);
+  }
+
   const gltf: GLTF = await loader.loadAsync(url);
   const scene = gltf.scene;
   scene.name = scene.name || 'imported-character';
@@ -43,7 +47,7 @@ export async function loadAnimatedCharacterAsset(
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of materials) {
       if (options.roughness !== undefined && 'roughness' in material) {
-        material.roughness = options.roughness;
+        material.roughness = THREE.MathUtils.clamp(options.roughness, 0, 1);
       }
       material.needsUpdate = true;
     }
