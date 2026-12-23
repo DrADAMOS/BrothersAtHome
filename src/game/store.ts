@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { loadDifficultyData, recordStars } from './difficultySave';
 import { LEVELS, type Brother, type LevelConfig } from './levels';
 import { ACHIEVEMENTS, type Lang } from './i18n';
 import {
@@ -44,6 +45,7 @@ export type GamePhase =
 export type ControlMode = 'ai' | 'coop' | 'solo';
 export type LightingMode = 'day' | 'sunset';
 export type Difficulty = 'easy' | 'normal' | 'hard' | 'expert';
+export type StarsByDifficulty = Record<Difficulty, Record<string, number>>;
 
 export const CHALLENGE_TIME_MULT = 0.78;
 export const RUSH_START_SECONDS = 65;
@@ -129,6 +131,8 @@ interface PersistedMeta {
   lightingMode: LightingMode;
   controlMode: ControlMode;
   bestStars: Record<string, number>;
+  difficulty: Difficulty;
+  starsByDifficulty: StarsByDifficulty;
   bestTimes: Record<string, number>;
   bestChallengeTimes: Record<string, number>;
   bestRushScore: number;
@@ -193,6 +197,7 @@ function loadMeta(): PersistedMeta {
         lightingMode: 'day',
         controlMode: 'ai',
         bestStars: {},
+        ...loadDifficultyData({}),
         bestTimes: {},
         bestChallengeTimes: {},
         bestRushScore: 0,
@@ -219,6 +224,7 @@ function loadMeta(): PersistedMeta {
       lightingMode,
       controlMode: mode === 'ai' || mode === 'coop' || mode === 'solo' ? mode : 'ai',
       bestStars: parsed.bestStars ?? {},
+      ...loadDifficultyData(parsed),
       bestTimes: parsed.bestTimes ?? {},
       bestChallengeTimes: parsed.bestChallengeTimes ?? {},
       bestRushScore: Math.max(0, Number(parsed.bestRushScore ?? 0)),
@@ -350,6 +356,7 @@ function loadMeta(): PersistedMeta {
       lightingMode: 'day',
       controlMode: 'ai',
       bestStars: {},
+      ...loadDifficultyData({}),
       bestTimes: {},
       bestChallengeTimes: {},
       bestRushScore: 0,
@@ -542,6 +549,7 @@ interface GameStore {
   raceScores: Record<Brother, number>;
   raceWinner: Brother | 'tie' | null;
   bestStars: Record<string, number>;
+  starsByDifficulty: StarsByDifficulty;
   bestTimes: Record<string, number>;
   bestChallengeTimes: Record<string, number>;
   stats: PlayerStats;
@@ -681,6 +689,8 @@ function snapshotMeta(s: GameStore): PersistedMeta {
     lightingMode: s.lightingMode,
     controlMode: s.controlMode,
     bestStars: s.bestStars,
+    difficulty: s.difficulty,
+    starsByDifficulty: s.starsByDifficulty,
     bestTimes: s.bestTimes,
     bestChallengeTimes: s.bestChallengeTimes,
     bestRushScore: s.bestRushScore,
@@ -700,7 +710,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   runNonce: 0,
   controlMode: initialMeta.controlMode,
   challengeMode: false,
-  difficulty: 'normal',
+  difficulty: initialMeta.difficulty,
+  starsByDifficulty: initialMeta.starsByDifficulty,
   rushMode: false,
   rushTimeLeft: RUSH_START_SECONDS,
   rushScore: 0,
@@ -808,7 +819,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ controlMode: mode });
   },
 
-  setDifficulty: (difficulty) => set({ difficulty, challengeMode: false, rushMode: false }),
+  setDifficulty: (difficulty) => {
+    const state = get();
+    persistFromState({ ...snapshotMeta(state), difficulty });
+    set({ difficulty, challengeMode: false, rushMode: false });
+  },
 
   toggleChallengeMode: () => {
     set((s) => ({ challengeMode: !s.challengeMode, rushMode: false }));
@@ -983,6 +998,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         elapsed <= timers.threeStarSeconds ? 3 : elapsed <= timers.parSeconds ? 2 : 1;
       const prevBest = state.bestStars[level.id] ?? 0;
       const bestStars = { ...state.bestStars, [level.id]: Math.max(prevBest, stars) };
+      const starsByDifficulty = recordStars(state.starsByDifficulty, state.difficulty, level.id, stars);
 
       let bestTimes = state.bestTimes;
       let bestChallengeTimes = state.bestChallengeTimes;
@@ -1024,6 +1040,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       persistFromState({
         ...snapshotMeta(state),
         bestStars,
+        starsByDifficulty,
         bestTimes,
         bestChallengeTimes,
         stats: nextStats,
@@ -1042,6 +1059,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         lastStarsEarned: stars,
         lastNewBestTime: newBestTime,
         bestStars,
+        starsByDifficulty,
         bestTimes,
         bestChallengeTimes,
         stats: nextStats,
