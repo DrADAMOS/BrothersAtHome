@@ -50,11 +50,15 @@ export interface PowerStarRig {
 
 export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
   const root = new THREE.Group();
-  const fur = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.82 });
-  const stripe = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.85 });
-  const cream = new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.88 });
-  const eyeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.2 });
-  const noseMat = new THREE.MeshStandardMaterial({ color: '#fb7185', roughness: 0.5 });
+  // A soft, low-sheen coat responds to room lighting like short fur rather than plastic.
+  const fur = new THREE.MeshPhysicalMaterial({
+    color: '#c98745', roughness: 0.93, metalness: 0,
+    sheen: 0.28, sheenColor: new THREE.Color('#f2c18b'), sheenRoughness: 0.96,
+  });
+  const stripe = new THREE.MeshStandardMaterial({ color: '#75452b', roughness: 0.97 });
+  const cream = new THREE.MeshPhysicalMaterial({ color: '#f2e2c7', roughness: 0.96, sheen: 0.12 });
+  const eyeMat = new THREE.MeshPhysicalMaterial({ color: '#111827', roughness: 0.16, clearcoat: 0.35 });
+  const noseMat = new THREE.MeshPhysicalMaterial({ color: '#bd7770', roughness: 0.62, sheen: 0.12 });
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(0.95, 0.95),
@@ -92,10 +96,18 @@ export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
     leg.position.set(px, 0.15, pz);
     leg.castShadow = true;
     body.add(leg);
-    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), cream);
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 12), cream);
     paw.scale.set(1.12, 0.62, 1.28);
     paw.position.set(px, 0.055, pz + 0.025);
     body.add(paw);
+
+    // Three tiny toe cushions break the paw silhouette at close camera distance.
+    for (let toe = -1; toe <= 1; toe++) {
+      const toePad = new THREE.Mesh(new THREE.SphereGeometry(0.021, 8, 7), cream);
+      toePad.scale.set(0.9, 0.58, 1.1);
+      toePad.position.set(px + toe * 0.032, 0.046, pz + 0.073);
+      body.add(toePad);
+    }
   });
 
   // Unlockable Cat Bow-Tie
@@ -216,6 +228,14 @@ export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
   const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.047, 12, 10), stripe);
   tailTip.position.set(0, 0.39, -0.27);
   tail.add(tailTip);
+
+  // Tabby rings follow the tail pivot, so they remain attached during idle swishes.
+  for (let band = 0; band < 3; band++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.012, 6, 12), stripe);
+    ring.position.set(0, 0.13 + band * 0.105, -0.055 - band * 0.065);
+    ring.rotation.x = -0.72;
+    tail.add(ring);
+  }
   body.add(tail);
 
   return {
