@@ -108,7 +108,7 @@ export default function NeighborhoodModal() {
       : [[-15, 13], [-15, 16], [-28, 16], [-28, -16], [-15, -16], [-15, -12]];
     walkers.forEach((walker, index) => {
       const lane = index === 0 ? -0.72 : 0.72;
-      walker.points = base.map(([x, z], pointIndex) =>
+      walker.points = base.map(([x, z]) =>
         new THREE.Vector3(x + (pointIndex === 0 || pointIndex === base.length - 1 ? lane : lane), 0, z),
       );
       walker.segment = 0;
