@@ -1662,13 +1662,18 @@ export class BrothersGameEngine {
 
   private maybeSpawnChallengeMess(dt: number, level: LevelConfig) {
     const state = useGameStore.getState();
-    if ((!state.challengeMode && !state.rushMode) || !level.challengeMessSpots.length) return;
+    const difficultyInterval =
+      state.difficulty === 'expert' ? 15 :
+      state.difficulty === 'hard' ? 22 : CHALLENGE_MESS_INTERVAL;
+    const hazardsEnabled = state.challengeMode || state.rushMode || state.difficulty === 'hard' || state.difficulty === 'expert';
+    if (!hazardsEnabled || !level.challengeMessSpots.length) return;
     this.challengeMessTimer -= dt;
     if (this.challengeMessTimer > 0) return;
-    this.challengeMessTimer = state.rushMode ? 9.5 : CHALLENGE_MESS_INTERVAL;
+    this.challengeMessTimer = state.rushMode ? 9.5 : state.challengeMode ? CHALLENGE_MESS_INTERVAL : difficultyInterval;
 
     const activeSpills = this.spillRigs.filter((s) => !s.cleaned).length;
-    if (activeSpills >= 4) return;
+    const spillLimit = state.difficulty === 'expert' ? 4 : 3;
+    if (activeSpills >= spillLimit) return;
 
     const spot = level.challengeMessSpots[this.challengeMessCount % level.challengeMessSpots.length];
     this.challengeMessCount++;
