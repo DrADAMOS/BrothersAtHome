@@ -438,34 +438,67 @@ function buildBedroomProps(
   g.add(buildWallClock(-9.8, 3.1, -2.5, bedOpt.hex));
   g.children[g.children.length - 1].rotation.y = Math.PI / 2;
 
-  // Upholstered bed: softened frame, visible feet, mattress piping and naturally raised pillows.
+  // Custom bunk bed: Yasser sleeps on the upper bunk, Zain on the lower.
+  // Keep the original footprint so the bedroom collider and navigation remain aligned.
   const bed = new THREE.Group();
   bed.position.set(-6.8, 0, -6.9);
   const mattressMat = new THREE.MeshStandardMaterial({ color: '#f5f1e8', roughness: 0.98 });
-  const duvetMat = new THREE.MeshStandardMaterial({ color: bedOpt.hex, roughness: 0.94 });
+  const zainDuvetMat = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.94 });
+  const yasserDuvetMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.94 });
   const pillowMatA = new THREE.MeshStandardMaterial({ color: bedOpt.accent ?? '#e8d7b8', roughness: 0.98 });
   const pillowMatB = new THREE.MeshStandardMaterial({ color: '#dce7ec', roughness: 0.98 });
-  addSoftBox(bed, 4.8, 0.48, 4.1, 0, 0.34, 0, wood, 0.16);
-  addSoftBox(bed, 4.92, 1.72, 0.34, 0, 0.98, -1.92, wood, 0.12);
-  // Four short tapered wooden feet.
-  for (const sx of [-2.05, 2.05]) for (const sz of [-1.65, 1.65]) {
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.42, 8), wood);
-    foot.position.set(sx, 0.16, sz);
-    bed.add(foot);
+  const railMat = new THREE.MeshStandardMaterial({ color: '#a46e44', roughness: 0.76 });
+  const lowerY = 0.95;
+  const upperY = 2.72;
+
+  // Four sturdy corner posts support both bunks.
+  for (const sx of [-2.18, 2.18]) {
+    for (const sz of [-1.78, 1.78]) {
+      addSoftBox(bed, 0.24, 3.25, 0.24, sx, 1.68, sz, wood, 0.055);
+      addSoftBox(bed, 0.32, 0.12, 0.32, sx, 0.12, sz, brass, 0.035);
+    }
   }
-  addSoftBox(bed, 4.42, 0.48, 3.78, 0, 0.72, 0.03, mattressMat, 0.2);
-  addSoftBox(bed, 4.46, 0.38, 2.55, 0, 0.91, 0.64, duvetMat, 0.22);
-  // Folded duvet band and subtle stitched edge.
-  addSoftBox(bed, 4.42, 0.13, 0.46, 0, 1.105, -0.28, new THREE.MeshStandardMaterial({ color: bedOpt.accent ?? '#e8d7b8', roughness: 0.98 }), 0.08);
-  addSoftBox(bed, 1.52, 0.3, 0.92, -1.08, 1.12, -1.23, pillowMatA, 0.2);
-  addSoftBox(bed, 1.52, 0.3, 0.92, 1.08, 1.12, -1.23, pillowMatB, 0.2);
-  // Small fabric seam lines across the pillows.
-  const seamMat = new THREE.MeshStandardMaterial({ color: '#b9b2a5', roughness: 1 });
-  for (const px of [-1.08, 1.08]) {
-    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.012, 0.62), seamMat);
-    seam.position.set(px, 1.275, -1.23);
-    bed.add(seam);
+
+  // Lower bunk frame and Zain's blue bedding.
+  addSoftBox(bed, 4.55, 0.22, 3.75, 0, lowerY - 0.22, 0, wood, 0.08);
+  addSoftBox(bed, 4.36, 0.42, 3.55, 0, lowerY, 0, mattressMat, 0.18);
+  addSoftBox(bed, 4.38, 0.30, 2.45, 0, lowerY + 0.34, 0.56, zainDuvetMat, 0.18);
+  addSoftBox(bed, 4.34, 0.10, 0.38, 0, lowerY + 0.51, -0.30, pillowMatA, 0.06);
+  addSoftBox(bed, 1.55, 0.26, 0.82, -0.95, lowerY + 0.56, -1.18, pillowMatA, 0.16);
+  addSoftBox(bed, 1.55, 0.26, 0.82, 0.95, lowerY + 0.56, -1.18, pillowMatB, 0.16);
+  // Lower safety rail at the open side.
+  addSoftBox(bed, 4.35, 0.24, 0.12, 0, lowerY + 0.62, 1.68, railMat, 0.045);
+
+  // Upper bunk frame and Yasser's red bedding.
+  addSoftBox(bed, 4.55, 0.22, 3.75, 0, upperY - 0.22, 0, wood, 0.08);
+  addSoftBox(bed, 4.36, 0.42, 3.55, 0, upperY, 0, mattressMat, 0.18);
+  addSoftBox(bed, 4.38, 0.30, 2.45, 0, upperY + 0.34, 0.56, yasserDuvetMat, 0.18);
+  addSoftBox(bed, 4.34, 0.10, 0.38, 0, upperY + 0.51, -0.30, pillowMatA, 0.06);
+  addSoftBox(bed, 1.55, 0.26, 0.82, -0.95, upperY + 0.56, -1.18, pillowMatA, 0.16);
+  addSoftBox(bed, 1.55, 0.26, 0.82, 0.95, upperY + 0.56, -1.18, pillowMatB, 0.16);
+
+  // Upper safety rails on both exposed sides, with a clear opening beside the ladder.
+  addSoftBox(bed, 4.25, 0.42, 0.12, 0, upperY + 0.76, 1.68, railMat, 0.045);
+  addSoftBox(bed, 0.12, 0.42, 3.35, -2.08, upperY + 0.76, 0, railMat, 0.045);
+  addSoftBox(bed, 0.12, 0.42, 3.35, 2.08, upperY + 0.76, 0, railMat, 0.045);
+
+  // Fixed wooden ladder on the right side, with evenly spaced non-slip rungs.
+  for (const z of [-0.85, 1.25]) {
+    const side = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 2.75, 10), woodLight);
+    side.position.set(2.48, 1.45, z);
+    bed.add(side);
   }
+  for (let step = 0; step < 6; step++) {
+    const y = 0.28 + step * 0.48;
+    const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.1, 10), woodLight);
+    rung.rotation.z = Math.PI / 2;
+    rung.position.set(2.48, y, 0.2);
+    bed.add(rung);
+  }
+
+  // Small name plaques make each brother's own bunk unmistakable.
+  addSoftBox(bed, 1.05, 0.28, 0.07, -1.45, lowerY + 0.48, -1.83, new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.6 }), 0.035);
+  addSoftBox(bed, 1.05, 0.28, 0.07, 1.45, upperY + 0.48, -1.83, new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.6 }), 0.035);
   g.add(bed);
 
   // Nightstand with inset drawer, brass pull and short feet.
