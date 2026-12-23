@@ -633,14 +633,18 @@ function buildBedroomProps(
 }
 
 function buildLivingProps(g: THREE.Group, maxAniso: number): void {
-  const sofaMat = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.92 });
-  const cushionMat = new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.9 });
-  const wood = new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.7 });
+  const sofaBase = new THREE.MeshStandardMaterial({ color: '#9b4b25', roughness: 0.96 });
+  const sofaFabric = new THREE.MeshStandardMaterial({ color: '#b96835', roughness: 0.99 });
+  const sofaShade = new THREE.MeshStandardMaterial({ color: '#86401f', roughness: 0.98 });
+  const piping = new THREE.MeshStandardMaterial({ color: '#d18a50', roughness: 0.92 });
+  const wood = new THREE.MeshStandardMaterial({ color: '#57351f', roughness: 0.62 });
+  const woodTop = new THREE.MeshStandardMaterial({ color: '#805333', roughness: 0.48 });
+  const brass = new THREE.MeshStandardMaterial({ color: '#c69a52', roughness: 0.3, metalness: 0.72 });
 
-  const rugTex = createRugTexture('#9a3412', '#f59e0b', '#fef3c7', maxAniso);
+  const rugTex = createRugTexture('#963d22', '#e9a33b', '#f8e8c8', maxAniso);
   const rug = new THREE.Mesh(
     new THREE.BoxGeometry(8.2, 0.05, 6.2),
-    new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.96 }),
+    new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.98 }),
   );
   rug.position.set(0, 0.025, -2.0);
   rug.receiveShadow = true;
@@ -650,60 +654,100 @@ function buildLivingProps(g: THREE.Group, maxAniso: number): void {
   g.add(buildWindow(4.0, 2.8, -9.85, 0, '#cde6f5'));
   g.add(buildFramedArt(-0.5, 3.0, -9.85, 0, '#fef3c7', '#ea580c'));
 
-  // Upholstered three-seat sofa with rounded cushions, seams and visible timber feet.
+  // Three-seat sofa: upholstered shell, separate seat/back cushions, piping and timber feet.
   const sofa = new THREE.Group();
   sofa.position.set(0, 0, -7.55);
-  const sofaSeatMat = new THREE.MeshStandardMaterial({ color: '#a85b2a', roughness: 0.98 });
-  const sofaBackMat = new THREE.MeshStandardMaterial({ color: '#985027', roughness: 0.98 });
-  addSoftBox(sofa, 6.0, 0.72, 2.12, 0, 0.48, 0, sofaMat, 0.22);
-  addSoftBox(sofa, 5.95, 1.28, 0.58, 0, 1.18, -0.78, sofaBackMat, 0.2);
-  addSoftBox(sofa, 0.62, 1.02, 2.12, -2.68, 0.86, 0, sofaBackMat, 0.2);
-  addSoftBox(sofa, 0.62, 1.02, 2.12, 2.68, 0.86, 0, sofaBackMat, 0.2);
+  addSoftBox(sofa, 6.0, 0.68, 2.12, 0, 0.47, 0, sofaBase, 0.2);
+  addSoftBox(sofa, 5.9, 1.3, 0.58, 0, 1.16, -0.78, sofaShade, 0.2);
+  addSoftBox(sofa, 0.62, 1.05, 2.12, -2.68, 0.84, 0, sofaBase, 0.2);
+  addSoftBox(sofa, 0.62, 1.05, 2.12, 2.68, 0.84, 0, sofaBase, 0.2);
   for (let seat = 0; seat < 3; seat++) {
     const sx = -1.82 + seat * 1.82;
-    addSoftBox(sofa, 1.72, 0.26, 1.48, sx, 0.91, -0.02, sofaSeatMat, 0.18);
-    addSoftBox(sofa, 1.7, 0.92, 0.24, sx, 1.42, -0.48, sofaBackMat, 0.16);
-    // Thin stitched seam on the front edge of each seat cushion.
-    const stitch = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.018, 0.018), cushionMat);
-    stitch.position.set(sx, 1.035, 0.72);
-    sofa.add(stitch);
+    addSoftBox(sofa, 1.72, 0.28, 1.48, sx, 0.89, -0.02, sofaFabric, 0.18);
+    addSoftBox(sofa, 1.7, 0.88, 0.26, sx, 1.39, -0.48, sofaFabric, 0.16);
+    // Subtle piping and two stitched seams make each cushion read as fabric.
+    addSoftBox(sofa, 1.52, 0.035, 0.035, sx, 1.045, 0.70, piping, 0.015, false);
+    for (const seamX of [-0.48, 0.48]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.66), piping);
+      seam.position.set(sx + seamX, 1.54, -0.335);
+      sofa.add(seam);
+    }
+  }
+  // Two contrasting throw pillows.
+  const pillowA = new THREE.MeshStandardMaterial({ color: '#e9c89a', roughness: 1 });
+  const pillowB = new THREE.MeshStandardMaterial({ color: '#d7e2df', roughness: 1 });
+  for (const [px, mat, tilt] of [[-2.05, pillowA, -0.16], [2.05, pillowB, 0.16]] as const) {
+    const pillow = addSoftBox(sofa, 0.86, 0.72, 0.34, px, 1.63, -0.32, mat, 0.16);
+    pillow.rotation.z = tilt;
   }
   for (const sx of [-2.35, 2.35]) for (const sz of [-0.72, 0.72]) {
     const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 0.38, 8), wood);
     foot.position.set(sx, 0.19, sz);
+    foot.castShadow = true;
     sofa.add(foot);
   }
   g.add(sofa);
 
-  // Side armchair
+  // Matching upholstered armchair with rounded arms and visible feet.
   const arm = new THREE.Group();
   arm.position.set(-7.5, 0, -0.3);
   arm.rotation.y = Math.PI / 2;
-  addBox(arm, 2.8, 0.62, 2.1, 0, 0.4, 0, new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.9 }));
-  addBox(arm, 2.8, 1.25, 0.5, 0, 1.05, -0.8, new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.9 }));
+  const chairFabric = new THREE.MeshStandardMaterial({ color: '#2459a8', roughness: 0.98 });
+  addSoftBox(arm, 2.8, 0.62, 2.1, 0, 0.4, 0, chairFabric, 0.2);
+  addSoftBox(arm, 2.8, 1.25, 0.5, 0, 1.05, -0.8, chairFabric, 0.18);
+  addSoftBox(arm, 0.42, 0.92, 2.05, -1.18, 0.84, 0, chairFabric, 0.18);
+  addSoftBox(arm, 0.42, 0.92, 2.05, 1.18, 0.84, 0, chairFabric, 0.18);
+  addSoftBox(arm, 2.35, 0.12, 1.55, 0, 0.78, 0.05, new THREE.MeshStandardMaterial({ color: '#3d75c4', roughness: 1 }), 0.12);
+  for (const sx of [-1.0, 1.0]) for (const sz of [-0.72, 0.72]) {
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.32, 8), wood);
+    foot.position.set(sx, 0.16, sz);
+    arm.add(foot);
+  }
   g.add(arm);
 
-  // Coffee table
-  addBox(g, 3.4, 0.16, 1.65, 0, 0.72, -2.2, wood);
-  [[-1.4, -0.6], [1.4, -0.6], [-1.4, 0.6], [1.4, 0.6]].forEach(([x, z]) => {
-    addBox(g, 0.16, 0.7, 0.16, x, 0.35, -2.2 + z, wood);
-  });
-  addBox(g, 0.9, 0.08, 0.65, 0, 0.84, -2.2, new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.3 }));
+  // Rounded walnut coffee table with apron, tapered legs and a small book.
+  const table = new THREE.Group();
+  table.position.set(0, 0, -2.2);
+  addSoftBox(table, 3.55, 0.2, 1.78, 0, 0.82, 0, woodTop, 0.1);
+  addSoftBox(table, 3.18, 0.18, 1.45, 0, 0.68, 0, wood, 0.06);
+  for (const [x, z] of [[-1.38, -0.62], [1.38, -0.62], [-1.38, 0.62], [1.38, 0.62]] as const) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.68, 8), wood);
+    leg.position.set(x, 0.34, z);
+    leg.castShadow = true;
+    table.add(leg);
+  }
+  addSoftBox(table, 0.9, 0.08, 0.65, 0, 0.97, 0, new THREE.MeshStandardMaterial({ color: '#f1e9d9', roughness: 0.88 }), 0.035, false);
+  const book = addSoftBox(table, 0.62, 0.055, 0.42, 0.92, 0.96, -0.12, new THREE.MeshStandardMaterial({ color: '#3b82a0', roughness: 0.84 }), 0.025, false);
+  book.rotation.y = -0.18;
+  g.add(table);
 
-  // TV Console + Flatscreen (right wall)
-  addBox(g, 1.5, 0.95, 5.4, 8.35, 0.475, 0, wood);
-  addBox(g, 0.18, 2.1, 3.8, 8.85, 2.1, 0, new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.2, metalness: 0.6 }));
-  addBox(g, 0.2, 1.84, 3.5, 8.76, 2.1, 0, new THREE.MeshStandardMaterial({
-    color: '#1e3a8a',
-    emissive: '#38bdf8',
-    emissiveIntensity: 0.25,
-    roughness: 0.12,
-  }), false, false);
+  // Media console: framed side panels, two doors, brass pulls and feet.
+  const console = new THREE.Group();
+  console.position.set(8.35, 0, 0);
+  const consoleBody = new THREE.MeshStandardMaterial({ color: '#59351f', roughness: 0.68 });
+  const consoleFront = new THREE.MeshStandardMaterial({ color: '#805333', roughness: 0.58 });
+  addSoftBox(console, 1.5, 0.95, 5.4, 0, 0.52, 0, consoleBody, 0.09);
+  addSoftBox(console, 1.58, 0.12, 5.48, 0, 1.02, 0, woodTop, 0.055);
+  for (const z of [-1.72, 0, 1.72]) {
+    addSoftBox(console, 0.08, 0.7, 1.58, -0.79, 0.5, z, consoleFront, 0.025, false);
+    const handle = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), brass);
+    handle.position.set(-0.73, 0.52, z);
+    console.add(handle);
+  }
+  for (const z of [-2.2, 2.2]) for (const x of [-0.52, 0.52]) {
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.26, 8), wood);
+    foot.position.set(x, 0.13, z);
+    console.add(foot);
+  }
+  // Thin-bezel television with a restrained blue standby screen.
+  addSoftBox(console, 0.2, 2.1, 3.8, 0.5, 2.15, 0, new THREE.MeshStandardMaterial({ color: '#101827', roughness: 0.24, metalness: 0.5 }), 0.08);
+  addSoftBox(console, 0.205, 1.82, 3.5, 0.61, 2.15, 0, new THREE.MeshStandardMaterial({
+    color: '#1e3a8a', emissive: '#2563eb', emissiveIntensity: 0.12, roughness: 0.2,
+  }), 0.055, false);
+  g.add(console);
 
-  // Corner potted plant
   g.add(buildPottedPlant(7.2, -7.2, 1.35));
 }
-
 function buildGardenProps(g: THREE.Group, maxAniso: number): THREE.Group[] {
   const grassTex = createGrassTexture(maxAniso);
   const grassBumpTex = createGrassBumpTexture(maxAniso);
@@ -1358,17 +1402,63 @@ function buildPlayroomProps(
   const tableX = pc.toyShelfSwapped ? 4.4 : -3.3;
   const shelfX = pc.toyShelfSwapped ? -4.3 : 5.3;
 
-  // Craft / blocks table
-  addBox(g, 5.4, 1.15, 2.2, tableX, 0.575, -7.8, wood);
-  addBox(g, 5.6, 0.16, 2.4, tableX, 1.2, -7.8, toyYellow);
-  [[-1.5, -7.6, toyBlue], [-0.9, -7.9, toyPurple], [-0.3, -7.5, toyPink]].forEach(([dx, bz, m]) => {
-    addBox(g, 0.5, 0.5, 0.5, tableX + (dx as number), 1.54, bz as number, m as THREE.Material);
+  // Child-height craft table with rounded timber top, painted edge and sturdy legs.
+  const craft = new THREE.Group();
+  craft.position.set(tableX, 0, -7.8);
+  addSoftBox(craft, 5.55, 0.18, 2.42, 0, 1.2, 0, toyYellow, 0.12);
+  addSoftBox(craft, 5.34, 0.9, 2.12, 0, 0.66, 0, wood, 0.1);
+  for (const x of [-2.35, 2.35]) for (const z of [-0.82, 0.82]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.58, 8), wood);
+    leg.position.set(x, 0.29, z);
+    leg.castShadow = true;
+    craft.add(leg);
+  }
+  // Three colorful rounded building blocks and a little pencil cup.
+  const blockMats = [toyBlue, toyPurple, toyPink];
+  [[-1.5, -0.1], [-0.75, -0.24], [0.05, 0.02]].forEach(([x, z], i) => {
+    const block = addSoftBox(craft, 0.48, 0.46, 0.48, x, 1.51, z, blockMats[i], 0.07);
+    block.rotation.y = (i - 1) * 0.12;
   });
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.36, 12), toyPurple);
+  cup.position.set(1.9, 1.47, -0.3);
+  craft.add(cup);
+  for (let i = 0; i < 3; i++) {
+    const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.38, 6), [toyBlue, toyPink, toyYellow][i]);
+    pencil.position.set(1.82 + i * 0.07, 1.82, -0.3);
+    pencil.rotation.z = (i - 1) * 0.12;
+    craft.add(pencil);
+  }
+  g.add(craft);
 
-  // Toy shelf
-  addBox(g, 4.8, 2.6, 1.8, shelfX, 1.3, -8.05, toyBlue);
-  addBox(g, 1.2, 0.7, 1.2, shelfX - 1.4, 2.95, -8.0, toyYellow);
-  addBox(g, 1.2, 0.7, 1.2, shelfX + 1.3, 2.95, -8.0, toyPink);
+  // Open toy shelving: visible cubbies, rounded side panels and labeled storage bins.
+  const shelf = new THREE.Group();
+  shelf.position.set(shelfX, 0, -8.05);
+  const shelfWood = new THREE.MeshStandardMaterial({ color: '#8b5b36', roughness: 0.78 });
+  const shelfBack = new THREE.MeshStandardMaterial({ color: '#d6b58a', roughness: 0.9 });
+  addSoftBox(shelf, 4.72, 2.55, 1.72, 0, 1.3, 0, shelfWood, 0.08);
+  addSoftBox(shelf, 4.48, 2.32, 0.08, 0, 1.34, 0.89, shelfBack, 0.025, false);
+  for (const y of [0.55, 1.35, 2.15]) {
+    addSoftBox(shelf, 4.52, 0.1, 1.58, 0, y, 0, shelfWood, 0.035);
+  }
+  for (const x of [-1.5, 0, 1.5]) {
+    addSoftBox(shelf, 0.1, 2.25, 1.58, x, 1.32, 0, shelfWood, 0.035);
+  }
+  const binMats = [toyBlue, toyYellow, toyPink, toyPurple];
+  for (let i = 0; i < 4; i++) {
+    const bin = addSoftBox(shelf, 0.82, 0.48, 0.72, -1.9 + i * 1.22, 0.86, 0.18, binMats[i], 0.08);
+    bin.rotation.y = (i % 2 ? 0.035 : -0.035);
+    addSoftBox(shelf, 0.48, 0.045, 0.035, -1.9 + i * 1.22, 0.91, 0.56, new THREE.MeshStandardMaterial({ color: '#fff7e6', roughness: 0.9 }), 0.015, false);
+  }
+  // A small plush and stacked books on the upper cubbies.
+  const plush = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), new THREE.MeshStandardMaterial({ color: '#b77945', roughness: 1 }));
+  plush.position.set(-0.72, 1.88, 0.12);
+  plush.castShadow = true;
+  shelf.add(plush);
+  for (let i = 0; i < 3; i++) {
+    const book = addSoftBox(shelf, 0.62, 0.12, 0.42, 0.72 + i * 0.06, 1.88 + i * 0.13, 0.12, [toyBlue, toyPink, toyYellow][i], 0.025);
+    book.rotation.z = (i - 1) * 0.06;
+  }
+  g.add(shelf);
 
   // Cozy Beanbag (customizable color!)
   const bean = new THREE.Mesh(
@@ -1380,8 +1470,18 @@ function buildPlayroomProps(
   bean.castShadow = true;
   g.add(bean);
 
-  // Right small bookcase
-  addBox(g, 1.6, 2.2, 3.8, 8.25, 1.1, 0.2, wood);
+  // Right low bookcase with visible shelves, colorful books and rounded edges.
+  const bookcase = new THREE.Group();
+  bookcase.position.set(8.25, 0, 0.2);
+  addSoftBox(bookcase, 1.55, 2.18, 3.72, 0, 1.1, 0, wood, 0.07);
+  const shelfBoard = new THREE.MeshStandardMaterial({ color: '#c18a55', roughness: 0.78 });
+  for (const y of [0.38, 1.08, 1.78]) addSoftBox(bookcase, 1.42, 0.09, 3.55, -0.02, y, 0, shelfBoard, 0.025);
+  const bookColors = ['#2563eb', '#ef4444', '#facc15', '#16a34a', '#a855f7', '#f97316'];
+  for (let i = 0; i < bookColors.length; i++) {
+    const book = addSoftBox(bookcase, 0.42, 0.48 + (i % 2) * 0.12, 0.13, -0.03, 0.68 + (i % 3) * 0.7, -1.22 + i * 0.46, new THREE.MeshStandardMaterial({ color: bookColors[i], roughness: 0.86 }), 0.025);
+    book.rotation.z = (i % 2 ? 0.06 : -0.04);
+  }
+  g.add(bookcase);
   g.add(buildPottedPlant(8.0, 5.2, 0.85));
 
   // Addon: Magic Striped Teepee Tent (back-left corner)
