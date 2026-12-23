@@ -1,0 +1,116 @@
+import type { RectCollider } from './levels';
+
+export type Point = [number, number];
+const CELL = 0.25;
+
+export function isFree(x: number, z: number, radius: number, boxes: RectCollider[]): boolean {
+  return boxes.every((b) => {
+    const dx = x - Math.max(b.minX, Math.min(x, b.maxX));
+    const dz = z - Math.max(b.minZ, Math.min(z, b.maxZ));
+    return dx * dx + dz * dz >= radius * radius - 1e-9;
+  });
+}
+
+function lineFree(a: Point, b: Point, radius: number, boxes: RectCollider[]): boolean {
+  const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1));
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    if (!isFree(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, radius, boxes)) return false;
+  }
+  return true;
+}
+
+interface HeapNode { id: number; priority: number }
+class MinHeap {
+  private values: HeapNode[] = [];
+  get size() { return this.values.length; }
+  push(node: HeapNode) {
+    const a = this.values;
+    a.push(node);
+    let i = a.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (a[p].priority <= node.priority) break;
+      a[i] = a[p]; i = p;
+    }
+    a[i] = node;
+  }
+  pop(): HeapNode | undefined {
+    const a = this.values;
+    if (!a.length) return undefined;
+    const root = a[0];
+    const last = a.pop()!;
+    if (a.length) {
+      let i = 0;
+      while (true) {
+        const left = i * 2 + 1, right = left + 1;
+        if (left >= a.length) break;
+        let child = left;
+        if (right < a.length && a[right].priority < a[left].priority) child = right;
+        if (a[child].priority >= last.priority) break;
+        a[i] = a[child]; i = child;
+      }
+      a[i] = last;
+    }
+    return root;
+  }
+}
+
+/** Grid A*. Returns the closest reachable point if the exact goal is blocked. */
+export function findPath(start: Point, goal: Point, halfSize: number, radius: number, boxes: RectCollider[]): Point[] {
+  const size = Math.floor((halfSize * 2) / CELL) + 1;
+  const coord = (i: number) => -halfSize + i * CELL;
+  const index = (v: number) => Math.max(0, Math.min(size - 1, Math.round((v + halfSize) / CELL)));
+  const point = (id: number): Point => [coord(id % size), coord(Math.floor(id / size))];
+  const heuristic = (id: number) => Math.hypot(point(id)[0] - goal[0], point(id)[1] - goal[1]);
+  const free = (cx: number, cz: number) =>
+    cx >= 0 && cz >= 0 && cx < size && cz < size && isFree(coord(cx), coord(cz), radius, boxes);
+
+  const sx = index(start[0]), sz = index(start[1]);
+  const first = sz * size + sx;
+  const cost = new Map<number, number>([[first, 0]]);
+  const parent = new Map<number, number>();
+  const open = new MinHeap();
+  open.push({ id: first, priority: heuristic(first) });
+  const closed = new Set<number>();
+  let best = first;
+  let bestDistance = heuristic(first);
+
+  while (open.size) {
+    const current = open.pop()!;
+    const id = current.id;
+    if (closed.has(id)) continue;
+    closed.add(id);
+    const distance = heuristic(id);
+    if (distance < bestDistance) { best = id; bestDistance = distance; }
+    if (distance <= CELL) { best = id; break; }
+    const cx = id % size, cz = Math.floor(id / size);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      if (!dx && !dz) continue;
+      const nx = cx + dx, nz = cz + dz;
+      if (!free(nx, nz)) continue;
+      if (dx && dz && (!free(cx + dx, cz) || !free(cx, cz + dz))) continue;
+      const next = nz * size + nx;
+      if (closed.has(next)) continue;
+      const g = cost.get(id)! + Math.hypot(dx, dz) * CELL;
+      if (g >= (cost.get(next) ?? Infinity)) continue;
+      cost.set(next, g);
+      parent.set(next, id);
+      open.push({ id: next, priority: g + heuristic(next) });
+    }
+  }
+
+  const raw: Point[] = [];
+  for (let id: number | undefined = best; id !== undefined; id = parent.get(id)) raw.unshift(point(id));
+  raw[0] = start;
+  if (isFree(goal[0], goal[1], radius, boxes) && lineFree(raw[raw.length - 1], goal, radius, boxes)) raw.push(goal);
+
+  const path: Point[] = [];
+  for (let i = 0; i < raw.length - 1;) {
+    let j = raw.length - 1;
+    while (j > i + 1 && !lineFree(raw[i], raw[j], radius, boxes)) j--;
+    path.push(raw[j]);
+    i = j;
+  }
+  return path;
+}
