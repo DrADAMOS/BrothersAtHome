@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findPath, isFree, type Point } from '../src/game/pathfinding';
+import { LEVELS } from '../src/game/levels';
 
 const R = 0.48;
 function assertClear(start: Point, path: Point[], boxes: {minX:number;maxX:number;minZ:number;maxZ:number}[]) {
@@ -56,4 +57,18 @@ test('start inside a collider still produces a finite exit path', () => {
 test('empty unobstructed path reaches the target', () => {
   const path = findPath([-2,-2],[2,2],6,R,[]);
   assert.deepEqual(path.at(-1),[2,2]);
+});
+
+test('all configured level items have a reachable pickup position', () => {
+  const failures: string[] = [];
+  for (const level of LEVELS) {
+    for (const item of level.items) {
+      const spawn = item.owner === 'zain' ? level.spawnZain : level.spawnYasser;
+      const target: Point = [item.position[0], item.position[2]];
+      const path = findPath([spawn[0], spawn[1]], target, level.halfSize, R, level.colliders);
+      const end = path.at(-1) ?? spawn;
+      if (Math.hypot(end[0] - target[0], end[1] - target[1]) > 1.45) failures.push(`${level.id}:${item.id}`);
+    }
+  }
+  assert.deepEqual(failures, []);
 });
