@@ -4,11 +4,18 @@ export type Point = [number, number];
 const CELL = 0.25;
 
 export function isFree(x: number, z: number, radius: number, boxes: RectCollider[]): boolean {
-  return boxes.every((b) => {
-    const dx = x - Math.max(b.minX, Math.min(x, b.maxX));
-    const dz = z - Math.max(b.minZ, Math.min(z, b.maxZ));
-    return dx * dx + dz * dz >= radius * radius - 1e-9;
-  });
+  const radiusSq = radius * radius - 1e-9;
+  // A* calls this for every candidate grid cell. Avoid creating an Array.every
+  // callback on this hot path; return as soon as one collider blocks the point.
+  for (let i = 0; i < boxes.length; i++) {
+    const box = boxes[i];
+    const closestX = Math.max(box.minX, Math.min(x, box.maxX));
+    const closestZ = Math.max(box.minZ, Math.min(z, box.maxZ));
+    const dx = x - closestX;
+    const dz = z - closestZ;
+    if (dx * dx + dz * dz < radiusSq) return false;
+  }
+  return true;
 }
 
 function lineFree(a: Point, b: Point, radius: number, boxes: RectCollider[], allowInitialOverlap = false): boolean {
