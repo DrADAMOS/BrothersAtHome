@@ -21,6 +21,17 @@ import { t } from '../game/i18n';
 import { useGameStore } from '../game/store';
 import { sound } from '../game/audio';
 import { CoinIcon } from './Icons';
+import { createBrotherRig, type BrotherRig } from '../game/models/brothers';
+import { createContactShadowTexture, createOwnerHaloTexture } from '../game/textures';
+
+interface NeighborhoodWalker {
+  rig: BrotherRig;
+  points: THREE.Vector3[];
+  segment: number;
+  progress: number;
+  phase: number;
+  destination: 'market' | 'school' | null;
+}
 
 const _targetPos = new THREE.Vector3();
 const _targetLook = new THREE.Vector3();
@@ -84,8 +95,34 @@ export default function NeighborhoodModal() {
   const focusRef = useRef<NeighborhoodBlockId>('overview');
   const orbitRef = useRef<number>(0);
   const beaconVisibleRef = useRef<boolean>(false);
+  const walkersRef = useRef<NeighborhoodWalker[]>([]);
+  const [travelStatus, setTravelStatus] = useState('');
+  const travelStatusRef = useRef('');
 
   const hasBeacon = ownedItems.includes('ps5') || ownedItems.includes('gaming_pc');
+
+  const startWalk = (destination: 'market' | 'school') => {
+    const walkers = walkersRef.current;
+    if (walkers.length !== 2) return;
+    const base = destination === 'market'
+      ? [[-15, 13], [-15, 16], [0, 16], [15, 16], [15, 11]]
+      : [[-15, 13], [-15, 16], [-15, 5], [-15, -5], [-15, -12]];
+    walkers.forEach((walker, index) => {
+      const lane = index === 0 ? -0.72 : 0.72;
+      walker.points = base.map(([x, z], pointIndex) =>
+        new THREE.Vector3(x + (pointIndex === 0 || pointIndex === base.length - 1 ? lane : lane), 0, z),
+      );
+      walker.segment = 0;
+      walker.progress = 0;
+      walker.phase = 0;
+      walker.destination = destination;
+    });
+    setTravelStatus(destination === 'market'
+      ? (lang === 'en' ? 'Zain and Yasser are walking to the supermarket…' : 'زين وياسر بالطريق إلى السوبرماركت…')
+      : (lang === 'en' ? 'Zain and Yasser are walking to school…' : 'زين وياسر بالطريق إلى المدرسة…'));
+    travelStatusRef.current = destination;
+    setFocusedBlock('overview');
+  };
 
   useEffect(() => {
     focusRef.current = focusedBlock;
@@ -173,6 +210,22 @@ export default function NeighborhoodModal() {
     const neighborhood = buildNeighborhoodScene(maxAniso);
     neighborhood.homeBeacon.visible = beaconVisibleRef.current;
     scene.add(neighborhood.group);
+
+    // Place the actual game brother rigs just outside their home gate.
+    const contactShadow = createContactShadowTexture();
+    const zainHalo = createOwnerHaloTexture('rgba(37,99,235,0.8)');
+    const yasserHalo = createOwnerHaloTexture('rgba(220,38,38,0.8)');
+    const zain = createBrotherRig('zain', contactShadow, zainHalo);
+    const yasser = createBrotherRig('yasser', contactShadow, yasserHalo);
+    zain.root.position.set(-15.72, 0, 13.15);
+    yasser.root.position.set(-14.28, 0, 13.15);
+    zain.root.scale.setScalar(1.05);
+    yasser.root.scale.setScalar(0.96);
+    scene.add(zain.root, yasser.root);
+    walkersRef.current = [
+      { rig: zain, points: [], segment: 0, progress: 0, phase: 0, destination: null },
+      { rig: yasser, points: [], segment: 0, progress: 0, phase: 0, destination: null },
+    ];
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -279,6 +332,46 @@ export default function NeighborhoodModal() {
       _currentLook.z = THREE.MathUtils.damp(_currentLook.z, _targetLook.z, 5.2, dt);
       camera.lookAt(_currentLook);
 
+      // Walk both brothers together along the public sidewalk route.
+      let arrivedAt: 'market' | 'school' | null = null;
+      walkersRef.current.forEach((walker) => {
+        if (!walker.destination || walker.points.length < 2) return;
+        const from = walker.points[walker.segment];
+        const to = walker.points[walker.segment + 1];
+        const distance = from.distanceTo(to);
+        walker.progress += (3.25 * dt) / Math.max(0.001, distance);
+        walker.phase += dt * 10.5;
+        const alpha = Math.min(1, walker.progress);
+        walker.rig.root.position.lerpVectors(from, to, alpha);
+        walker.rig.root.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
+        const stride = Math.sin(walker.phase) * 0.48;
+        walker.rig.leftLeg.rotation.x = stride;
+        walker.rig.rightLeg.rotation.x = -stride;
+        walker.rig.leftArm.rotation.x = -stride * 0.72;
+        walker.rig.rightArm.rotation.x = stride * 0.72;
+        walker.rig.bodyTilt.rotation.x = Math.abs(Math.sin(walker.phase * 2)) * 0.025;
+        if (walker.progress >= 1) {
+          walker.segment += 1;
+          walker.progress = 0;
+          if (walker.segment >= walker.points.length - 1) {
+            arrivedAt = walker.destination;
+            walker.destination = null;
+            walker.rig.leftLeg.rotation.x = 0;
+            walker.rig.rightLeg.rotation.x = 0;
+            walker.rig.leftArm.rotation.x = 0;
+            walker.rig.rightArm.rotation.x = 0;
+          }
+        }
+      });
+      if (arrivedAt) {
+        setFocusedBlock(arrivedAt);
+        const message = arrivedAt === 'market'
+          ? (lang === 'en' ? 'They arrived at the supermarket!' : 'وصلوا للسوبرماركت!')
+          : (lang === 'en' ? 'They arrived at school!' : 'وصلوا إلى المدرسة!');
+        setTravelStatus(message);
+        travelStatusRef.current = '';
+      }
+
       // Gentle living neighborhood animations
       neighborhood.animatedFlags.forEach((f, idx) => {
         f.rotation.y = Math.sin(tNow * 3.2 + idx) * 0.22;
@@ -316,6 +409,21 @@ export default function NeighborhoodModal() {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('resize', onResize);
+      walkersRef.current.forEach(({ rig }) => {
+        rig.root.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) {
+            const mesh = obj as THREE.Mesh;
+            mesh.geometry.dispose();
+            if (Array.isArray(mesh.material)) mesh.material.forEach((mat) => mat.dispose());
+            else mesh.material.dispose();
+          }
+        });
+        scene.remove(rig.root);
+      });
+      walkersRef.current = [];
+      contactShadow.dispose();
+      zainHalo.dispose();
+      yasserHalo.dispose();
       neighborhood.dispose();
       envTarget.dispose();
       renderer.dispose();
@@ -386,6 +494,19 @@ export default function NeighborhoodModal() {
 
       {/* Unified Bottom Control Dock */}
       <div className="relative z-10 mt-auto flex flex-col items-center gap-2 pb-4 px-3 pointer-events-none">
+        {travelStatus && (
+          <div className="pointer-events-auto storybook-panel rounded-xl px-4 py-2 text-sm font-black text-amber-100 shadow-lg">
+            {travelStatus}
+          </div>
+        )}
+        <div className="pointer-events-auto flex flex-wrap justify-center gap-2">
+          <button onClick={() => startWalk('market')} className="btn-amber rounded-xl px-4 py-2 text-xs sm:text-sm font-black cursor-pointer flex items-center gap-2">
+            <ShoppingCart className="w-4 h-4" /> {lang === 'en' ? 'Walk to supermarket' : 'امشوا للسوبرماركت'}
+          </button>
+          <button onClick={() => startWalk('school')} className="btn-secondary rounded-xl px-4 py-2 text-xs sm:text-sm font-black cursor-pointer flex items-center gap-2">
+            <GraduationCap className="w-4 h-4" /> {lang === 'en' ? 'Walk to school' : 'امشوا للمدرسة'}
+          </button>
+        </div>
         <div className="pointer-events-auto storybook-panel rounded-2xl p-1.5 flex flex-wrap items-center justify-center gap-1 max-w-[96vw]">
           {blockButtons.map(({ id, label, icon: Icon }) => {
             const active = focusedBlock === id;
