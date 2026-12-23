@@ -521,6 +521,7 @@ interface GameStore {
   runNonce: number;
   controlMode: ControlMode;
   challengeMode: boolean;
+  difficulty: Difficulty;
   rushMode: boolean;
   rushTimeLeft: number;
   rushScore: number;
@@ -699,6 +700,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   runNonce: 0,
   controlMode: initialMeta.controlMode,
   challengeMode: false,
+  difficulty: 'normal',
   rushMode: false,
   rushTimeLeft: RUSH_START_SECONDS,
   rushScore: 0,
