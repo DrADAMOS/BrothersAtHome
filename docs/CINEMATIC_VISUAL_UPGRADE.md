@@ -52,3 +52,19 @@ Stylized cinematic realism: believable materials, soft natural light, grounded p
 
 ## First implementation slice
 Start with the bedroom material and detail pass. Keep character redesign as a separate follow-up commit so visual changes can be reviewed and reverted independently.
+
+
+## GLB asset integration contract
+
+The runtime loader lives in `src/game/models/animatedCharacterAsset.ts`. It loads GLB/GLTF asynchronously, normalizes a model to a requested world height, aligns its feet to the floor, enables mesh shadows, exposes named animation actions with cross-fades, and clamps animation delta updates.
+
+### Asset acceptance before replacing procedural rigs
+- Human models must be genuinely rigged (skinned mesh + skeleton), have a neutral/rest pose, and include at least Idle and Walk clips. Prefer Run, Carry, Wave and interaction clips.
+- Cat models must have a four-legged skeleton with independently deforming legs, spine, neck/head and tail; include Idle, Walk and Sit at minimum.
+- Inspect bone names, forward axis, scale, root motion and animation bounds in a standalone Three.js preview before connecting to the engine.
+- Do not hide the existing procedural rig until a candidate passes the movement, pickup/drop, wardrobe, collision-clearance and camera-distance checks.
+- Keep imported model assets local under `public/assets/characters/`; do not hotlink third-party URLs at runtime.
+- Record the source URL, creator, license and any required attribution in `public/assets/characters/ATTRIBUTION.md`.
+
+### Current asset limitation
+The currently identified free realistic boy and tabby GLBs are static meshes without skeletons or animation clips. They are useful visual references, but are not acceptable runtime replacements. A rigged adult human or voxel cat is not an acceptable final substitute for the child characters or the naturalistic pet direction.
