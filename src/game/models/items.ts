@@ -34,83 +34,194 @@ function makeMat(color: string, roughness = 0.65, metalness = 0.05): THREE.MeshS
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
 }
 
-function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: string): THREE.Group {
+function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: string, roomPrefix = '', itemId = ''): THREE.Group {
   const g = new THREE.Group();
 
   switch (kind) {
     case 'pillow': {
-      const m = makeMat('#eff6ff', 0.92, 0);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.26, 0.68), m);
-      body.scale.set(1, 0.88, 1);
-      body.position.y = 0.16;
+      // Soft overfilled cushion: rounded fabric volume, not a hard rectangular block.
+      const fabric = makeMat('#eff3f7', 0.98, 0);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 14), fabric);
+      body.scale.set(1, 0.29, 0.72);
+      body.position.y = 0.17;
       body.castShadow = true;
       g.add(body);
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.99, 0.09, 0.72), makeMat(ownerHex, 0.85));
-      band.position.y = 0.16;
-      g.add(band);
-      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), makeMat(ownerDark, 0.8));
-      tuft.position.set(0, 0.29, 0);
+      const piping = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.018, 6, 24), makeMat('#cbd5e1', 0.98));
+      piping.rotation.x = Math.PI / 2;
+      piping.position.y = 0.18;
+      piping.scale.set(1.16, 0.78, 1);
+      g.add(piping);
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), makeMat('#94a3b8', 0.9));
+      tuft.position.set(0, 0.31, 0);
       g.add(tuft);
+      // Subtle stitched seams and shallow fabric creases make it read as cloth.
+      [-1, 1].forEach((side) => {
+        const seam = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.009, 5, 20, Math.PI), makeMat('#d8dee8', 0.98));
+        seam.rotation.x = Math.PI / 2;
+        seam.rotation.z = side * 0.08;
+        seam.position.set(side * 0.12, 0.205, 0);
+        seam.scale.set(0.82, 0.72, 1);
+        g.add(seam);
+      });
       break;
     }
     case 'toy': {
-      // Cute toy robot
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.56, 0.42), makeMat(ownerHex, 0.32, 0.25));
-      body.position.y = 0.42;
-      body.castShadow = true;
-      g.add(body);
-      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.08), makeMat('#fef08a', 0.3, 0.3));
-      chest.position.set(0, 0.45, 0.22);
+      // Child-sized plastic toy robot: softly rounded shell, articulated limbs and a clear face visor.
+      const shell = makeMat('#d8e1e8', 0.38, 0.18);
+      const accent = makeMat(ownerHex, 0.42, 0.12);
+      const dark = makeMat('#263746', 0.32, 0.22);
+      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 14), shell);
+      torso.scale.set(0.86, 1.02, 0.62);
+      torso.position.y = 0.42;
+      torso.castShadow = true;
+      g.add(torso);
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.22, 0.055), accent);
+      chest.position.set(0, 0.43, 0.178);
       g.add(chest);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.34), makeMat('#e2e8f0', 0.35, 0.45));
-      head.position.y = 0.88;
+      const chestLight = new THREE.Mesh(new THREE.CircleGeometry(0.045, 12), makeMat('#fef08a', 0.28, 0.2));
+      chestLight.position.set(0, 0.44, 0.21);
+      g.add(chestLight);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 14), shell);
+      head.scale.set(1.08, 0.82, 0.82);
+      head.position.y = 0.82;
       head.castShadow = true;
       g.add(head);
-      const eyeMat = new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0284c7', emissiveIntensity: 0.7 });
-      [-0.1, 0.1].forEach((x) => {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), eyeMat);
-        eye.position.set(x, 0.9, 0.17);
+      const visor = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 10), dark);
+      visor.scale.set(1.08, 0.58, 0.28);
+      visor.position.set(0, 0.83, 0.17);
+      g.add(visor);
+      [-0.07, 0.07].forEach((x) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), makeMat('#67e8f9', 0.2, 0.55));
+        eye.position.set(x, 0.84, 0.218);
         g.add(eye);
       });
-      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 8), makeMat('#94a3b8', 0.3, 0.8));
-      ant.position.y = 1.12;
-      g.add(ant);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), makeMat('#ef4444', 0.3));
-      bulb.position.y = 1.22;
-      g.add(bulb);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.1, 12), dark);
+      neck.position.y = 0.65;
+      g.add(neck);
+      [-1, 1].forEach((side) => {
+        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), accent);
+        shoulder.position.set(side * 0.27, 0.53, 0);
+        g.add(shoulder);
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.3, 10), shell);
+        arm.position.set(side * 0.34, 0.36, 0);
+        arm.rotation.z = side * -0.22;
+        g.add(arm);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), dark);
+        hand.position.set(side * 0.37, 0.2, 0);
+        g.add(hand);
+        const hip = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), dark);
+        hip.position.set(side * 0.12, 0.18, 0);
+        g.add(hip);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.2, 10), shell);
+        leg.position.set(side * 0.12, 0.09, 0);
+        g.add(leg);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.07, 0.2), dark);
+        foot.position.set(side * 0.12, 0.035, 0.045);
+        g.add(foot);
+      });
+      const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 8), accent);
+      antenna.position.y = 1.02;
+      g.add(antenna);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), makeMat('#f59e0b', 0.28, 0.25));
+      tip.position.y = 1.1;
+      g.add(tip);
+      // Small shoulder joints, ear-side bolts and a lower service panel add toy-scale detail.
+      [-1, 1].forEach((side) => {
+        const joint = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), dark);
+        joint.position.set(side * 0.29, 0.49, 0);
+        g.add(joint);
+        const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), makeMat('#fbbf24', 0.3, 0.35));
+        bolt.position.set(side * 0.19, 0.88, 0.145);
+        g.add(bolt);
+      });
+      const lowerPanel = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.045), dark);
+      lowerPanel.position.set(0, 0.25, 0.17);
+      g.add(lowerPanel);
       break;
     }
     case 'book': {
-      const cover = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.16, 0.82), makeMat(ownerHex, 0.58));
-      cover.position.y = 0.12;
-      cover.castShadow = true;
-      g.add(cover);
-      const pages = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.76), makeMat('#fef9e7', 0.92));
-      pages.position.set(0.03, 0.12, 0);
+      // Hardcover picture book with a visible page block, rounded spine and printed cover inset.
+      const coverMat = makeMat(ownerHex, 0.72);
+      const pagesMat = makeMat('#fff8e7', 0.96);
+      const pages = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.105, 0.78), pagesMat);
+      pages.position.set(0.015, 0.105, 0);
+      pages.castShadow = true;
       g.add(pages);
-      const spine = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.17, 0.83), makeMat(ownerDark, 0.5));
-      spine.position.set(-0.31, 0.12, 0);
+      const front = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 0.84), coverMat);
+      front.position.set(0, 0.17, 0);
+      g.add(front);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 0.84), makeMat(ownerDark, 0.78));
+      back.position.set(0, 0.035, 0);
+      g.add(back);
+      const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.84, 12), coverMat);
+      spine.rotation.x = Math.PI / 2;
+      spine.position.set(-0.325, 0.105, 0);
       g.add(spine);
-      const bookmark = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.25), makeMat('#fbbf24', 0.7));
-      bookmark.position.set(0.1, 0.19, 0.34);
+      const picture = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.42), makeMat('#fef3c7', 0.9));
+      picture.position.set(0.08, 0.193, -0.02);
+      picture.rotation.x = -Math.PI / 2;
+      g.add(picture);
+      const bookmark = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.018, 0.28), makeMat('#fbbf24', 0.7));
+      bookmark.position.set(0.2, 0.19, 0.28);
       g.add(bookmark);
+      // A visible picture-book cover illustration and fine page-edge lines.
+      const coverBadge = new THREE.Mesh(new THREE.CircleGeometry(0.115, 16), makeMat('#fbbf24', 0.78));
+      coverBadge.position.set(-0.1, 0.193, -0.06);
+      coverBadge.rotation.x = -Math.PI / 2;
+      g.add(coverBadge);
+      [-0.02, 0.015, 0.05].forEach((z) => {
+        const pageLine = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.008, 0.008), makeMat('#d6cbb3', 0.98));
+        pageLine.position.set(0.02, 0.12, z);
+        g.add(pageLine);
+      });
       break;
     }
     case 'paper': {
-      const sheet1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.82), makeMat('#fffef7', 0.9));
-      sheet1.position.y = 0.06;
-      sheet1.rotation.y = 0.15;
+      // Loose drawing sheets with slightly offset corners, pencil and visible colored sketch strokes.
+      const sheetMat = makeMat('#fffef7', 0.98);
+      const sheet1 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.012, 0.86), sheetMat);
+      sheet1.position.y = 0.025;
+      sheet1.rotation.y = 0.12;
       sheet1.castShadow = true;
       g.add(sheet1);
-      const sheet2 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.82), makeMat('#fef3c7', 0.9));
-      sheet2.position.set(0.05, 0.095, -0.02);
-      sheet2.rotation.y = -0.22;
+      const sheet2 = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.012, 0.8), makeMat('#f5edda', 0.98));
+      sheet2.position.set(0.045, 0.04, -0.025);
+      sheet2.rotation.y = -0.18;
       g.add(sheet2);
-      const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.54, 8), makeMat(ownerHex, 0.5));
+      const pencilMat = makeMat('#eab308', 0.52);
+      const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.58, 8), pencilMat);
       pencil.rotation.z = Math.PI / 2;
       pencil.rotation.y = 0.4;
-      pencil.position.set(0.05, 0.14, 0.05);
+      pencil.position.set(0.08, 0.065, 0.12);
       g.add(pencil);
+      const pencilTip = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.055, 8), makeMat('#64748b', 0.7));
+      pencilTip.rotation.z = -Math.PI / 2;
+      pencilTip.position.set(0.38, 0.065, 0.12);
+      g.add(pencilTip);
+      // Simple colored drawing marks sit just above the page surface.
+      const strokes = [
+        { x: -0.12, z: -0.13, w: 0.22, color: '#60a5fa' },
+        { x: 0.08, z: -0.02, w: 0.18, color: '#f472b6' },
+        { x: -0.04, z: 0.08, w: 0.26, color: '#f59e0b' },
+      ];
+      strokes.forEach((stroke) => {
+        const line = new THREE.Mesh(new THREE.BoxGeometry(stroke.w, 0.006, 0.018), makeMat(stroke.color, 0.85));
+        line.position.set(stroke.x, 0.052, stroke.z);
+        line.rotation.y = 0.25;
+        g.add(line);
+      });
+      // Childlike drawing: sun, simple house roof and two window marks.
+      const sun = new THREE.Mesh(new THREE.CircleGeometry(0.075, 14), makeMat('#fbbf24', 0.8));
+      sun.rotation.x = -Math.PI / 2;
+      sun.position.set(0.2, 0.058, -0.22);
+      g.add(sun);
+      const house = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.006, 0.13), makeMat('#fb7185', 0.82));
+      house.position.set(-0.22, 0.058, -0.2);
+      g.add(house);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.11, 4), makeMat('#60a5fa', 0.82));
+      roof.rotation.y = Math.PI / 4;
+      roof.position.set(-0.22, 0.115, -0.2);
+      g.add(roof);
       break;
     }
     case 'chair': {
@@ -132,27 +243,63 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'box': {
-      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.58, 0.76), makeMat('#c28e54', 0.85));
-      crate.position.y = 0.29;
-      crate.castShadow = true;
-      g.add(crate);
-      const tape = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.60, 0.78), makeMat(ownerHex, 0.55));
-      tape.position.y = 0.295;
-      g.add(tape);
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.08, 0.82), makeMat('#a8743e', 0.8));
-      lid.position.y = 0.59;
-      g.add(lid);
+      if (roomPrefix === 'g') {
+        // Garden tool crate: open, slatted timber sides with a visible handle.
+        const wood = makeMat('#8b5a2b', 0.9);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.1, 0.58), makeMat('#a87542', 0.88));
+        base.position.y = 0.08;
+        g.add(base);
+        [-0.28, 0.28].forEach((x) => {
+          const end = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.48, 0.58), wood);
+          end.position.set(x, 0.32, 0);
+          g.add(end);
+        });
+        [-0.19, 0.02, 0.22].forEach((y) => {
+          const front = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.075, 0.07), wood);
+          front.position.set(0, y + 0.12, 0.27);
+          const back = front.clone();
+          back.position.z = -0.27;
+          g.add(front, back);
+        });
+        const handle = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 7, 12, Math.PI), makeMat('#cbd5e1', 0.35, 0.75));
+        handle.position.set(0, 0.58, 0);
+        handle.rotation.z = Math.PI;
+        g.add(handle);
+        // Small garden-tool handles make the crate read as outdoor equipment.
+        [-0.16, 0, 0.16].forEach((x, i) => {
+          const tool = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 7), makeMat(['#b77942', '#64748b', '#a16207'][i], 0.8));
+          tool.position.set(x, 0.47, 0);
+          tool.rotation.z = (i - 1) * 0.12;
+          g.add(tool);
+        });
+      } else {
+        // Living-room parcel: closed cardboard box with a broad packing-tape seam.
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.58, 0.76), makeMat('#c28e54', 0.85));
+        crate.position.y = 0.29;
+        crate.castShadow = true;
+        g.add(crate);
+        const tape = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.60, 0.78), makeMat('#e7c98b', 0.72));
+        tape.position.y = 0.295;
+        g.add(tape);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.08, 0.82), makeMat('#a8743e', 0.8));
+        lid.position.y = 0.59;
+        g.add(lid);
+        const label = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.018), makeMat('#fef3c7', 0.9));
+        label.position.set(0.18, 0.34, 0.393);
+        g.add(label);
+      }
       break;
     }
     case 'cushion': {
-      const cush = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.24, 0.66), makeMat(ownerHex, 0.9));
-      cush.position.y = 0.2;
+      const cush = new THREE.Mesh(new THREE.SphereGeometry(0.39, 16, 12), makeMat(ownerHex, 0.98));
+      cush.scale.set(1, 0.38, 0.9);
+      cush.position.y = 0.16;
       cush.rotation.y = 0.45;
       cush.castShadow = true;
       g.add(cush);
-      const button = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.28, 12), makeMat('#fef08a', 0.6));
-      button.position.y = 0.2;
-      g.add(button);
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), makeMat(ownerDark, 0.9));
+      tuft.position.y = 0.3;
+      g.add(tuft);
       break;
     }
     case 'remote': {
@@ -189,19 +336,43 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'bucket': {
-      const tub = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.28, 0.62, 16), makeMat(ownerHex, 0.38, 0.2));
-      tub.position.y = 0.31;
+      const isSmallGardenPail = itemId === 'g6';
+      const height = isSmallGardenPail ? 0.38 : 0.62;
+      const radius = isSmallGardenPail ? 0.3 : 0.38;
+      const tub = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius * 0.74, height, 18, 1, true),
+        makeMat(isSmallGardenPail ? '#4b9a73' : '#7c9b9d', 0.42, isSmallGardenPail ? 0.08 : 0.62),
+      );
+      tub.position.y = height / 2;
       tub.castShadow = true;
       g.add(tub);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.028, 8, 20), makeMat('#cbd5e1', 0.28, 0.78));
+      rim.position.y = height;
+      g.add(rim);
       const water = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.33, 0.33, 0.04, 16),
-        new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.12, metalness: 0.1 }),
+        new THREE.CircleGeometry(radius * 0.84, 18),
+        new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.12, metalness: 0.1, side: THREE.DoubleSide }),
       );
-      water.position.y = 0.56;
+      water.rotation.x = -Math.PI / 2;
+      water.position.y = height - 0.025;
       g.add(water);
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.028, 8, 20, Math.PI), makeMat('#94a3b8', 0.25, 0.85));
-      handle.position.y = 0.58;
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.028, 8, 20, Math.PI), makeMat('#94a3b8', 0.25, 0.85));
+      handle.position.y = height + 0.02;
       g.add(handle);
+      if (!isSmallGardenPail) {
+        // Galvanized garden bucket: two reinforced bands and a side grip.
+        [0.16, 0.46].forEach((y) => {
+          const band = new THREE.Mesh(new THREE.TorusGeometry(radius * (y < 0.2 ? 0.82 : 0.96), 0.018, 6, 18), makeMat('#dbe4e8', 0.24, 0.82));
+          band.position.y = y;
+          g.add(band);
+        });
+      } else {
+        // Small green watering pail with a visible pouring lip.
+        const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.18, 10), makeMat('#b8d8c2', 0.38));
+        lip.position.set(radius * 0.82, height * 0.72, 0);
+        lip.rotation.z = -Math.PI / 2;
+        g.add(lip);
+      }
       break;
     }
     case 'vase': {
@@ -242,31 +413,82 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'basket': {
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.36, 0.46, 16), makeMat('#f8fafc', 0.72));
-      base.position.y = 0.23;
-      base.castShadow = true;
-      g.add(base);
-      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.43, 0.14, 16), makeMat(ownerHex, 0.68));
-      stripe.position.y = 0.36;
-      g.add(stripe);
-      const clothes = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), makeMat('#bae6fd', 0.92));
-      clothes.scale.set(1, 0.55, 1);
-      clothes.position.y = 0.48;
-      g.add(clothes);
+      if (itemId === 'w1') {
+        // Tall woven hamper with two side grips and folded fabric peeking out.
+        const wicker = makeMat('#b88952', 0.96);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.72, 18, 1, true), wicker);
+        body.position.y = 0.36;
+        body.castShadow = true;
+        g.add(body);
+        [0.12, 0.28, 0.44, 0.6].forEach((y) => {
+          const band = new THREE.Mesh(new THREE.TorusGeometry(0.34 - y * 0.035, 0.018, 6, 18), makeMat('#80552f', 0.98));
+          band.position.y = y;
+          g.add(band);
+        });
+        [-1, 1].forEach((side) => {
+          const grip = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.022, 6, 10, Math.PI), makeMat('#80552f', 0.95));
+          grip.position.set(side * 0.34, 0.48, 0);
+          grip.rotation.z = Math.PI / 2;
+          g.add(grip);
+        });
+        const clothes = new THREE.Mesh(new THREE.SphereGeometry(0.31, 12, 10), makeMat('#c4d9e8', 0.94));
+        clothes.scale.set(1, 0.38, 1);
+        clothes.position.y = 0.69;
+        g.add(clothes);
+      } else {
+        // Low ventilated plastic laundry basket, visibly different from the hamper.
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.36, 0.32, 16), makeMat('#e7edf0', 0.72));
+        base.position.y = 0.16;
+        base.castShadow = true;
+        g.add(base);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.045, 8, 18), makeMat('#f8fafc', 0.55));
+        rim.position.y = 0.34;
+        g.add(rim);
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2;
+          const slot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.035), makeMat('#7baab4', 0.72));
+          slot.position.set(Math.cos(a) * 0.405, 0.17, Math.sin(a) * 0.405);
+          slot.rotation.y = -a;
+          g.add(slot);
+        }
+        const clothes = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), makeMat('#bae6fd', 0.92));
+        clothes.scale.set(1, 0.42, 1);
+        clothes.position.y = 0.38;
+        g.add(clothes);
+      }
       break;
     }
     case 'towel': {
-      const roll = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.18, 0.54), makeMat('#ffffff', 0.94));
-      roll.position.y = 0.09;
-      roll.castShadow = true;
-      g.add(roll);
-      const mid = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.48), makeMat(ownerHex, 0.92));
-      mid.position.y = 0.26;
-      mid.castShadow = true;
-      g.add(mid);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.14, 0.42), makeMat('#fde68a', 0.92));
-      top.position.y = 0.41;
-      g.add(top);
+      if (roomPrefix === 'bt') {
+        // Bathroom hand towel: compact folded rectangle with a stitched border.
+        const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.12, 0.38), makeMat('#dbeafe', 0.96));
+        cloth.position.y = 0.08;
+        cloth.castShadow = true;
+        g.add(cloth);
+        const fold = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.07, 0.16), makeMat('#93c5fd', 0.96));
+        fold.position.set(0, 0.17, 0.04);
+        g.add(fold);
+        [-0.23, 0.23].forEach((x) => {
+          const stitch = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.012, 0.32), makeMat('#2563eb', 0.8));
+          stitch.position.set(x, 0.145, 0);
+          g.add(stitch);
+        });
+      } else {
+        // Laundry towels: a taller stack of plush folded bath towels with visible hems.
+        const colors = ['#f8fafc', '#63a9b2', '#fde68a'];
+        [0, 1, 2].forEach((i) => {
+          const layer = new THREE.Mesh(
+            new THREE.BoxGeometry(0.76 - i * 0.07, 0.17, 0.54 - i * 0.06),
+            makeMat(colors[i], 0.96),
+          );
+          layer.position.set(i % 2 ? 0.025 : -0.015, 0.085 + i * 0.17, i % 2 ? -0.015 : 0.015);
+          layer.castShadow = true;
+          g.add(layer);
+          const hem = new THREE.Mesh(new THREE.BoxGeometry(0.62 - i * 0.06, 0.018, 0.025), makeMat(i === 1 ? '#326a73' : '#d6b978', 0.9));
+          hem.position.set(layer.position.x, 0.13 + i * 0.17, 0.54 / 2 - i * 0.03 + 0.008);
+          g.add(hem);
+        });
+      }
       break;
     }
     case 'socks': {
@@ -285,14 +507,25 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'shirt': {
-      const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.58), makeMat(ownerHex, 0.88));
-      shirt.position.y = 0.12;
-      shirt.castShadow = true;
-      g.add(shirt);
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 12), makeMat('#ffffff', 0.88));
+      // Shirt laid flat: torso, short sleeves, collar opening and hem.
+      const fabric = makeMat(ownerHex, 0.98);
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.56), fabric);
+      torso.position.y = 0.07;
+      torso.castShadow = true;
+      g.add(torso);
+      [-1, 1].forEach((side) => {
+        const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.065, 0.27), fabric);
+        sleeve.position.set(side * 0.32, 0.07, -0.1);
+        sleeve.rotation.y = side * -0.18;
+        g.add(sleeve);
+      });
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.025, 6, 16, Math.PI), makeMat('#f8fafc', 0.96));
       collar.rotation.x = Math.PI / 2;
-      collar.position.set(0, 0.21, -0.12);
+      collar.position.set(0, 0.115, -0.19);
       g.add(collar);
+      const hem = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.018, 0.018), makeMat(ownerDark, 0.98));
+      hem.position.set(0, 0.11, 0.27);
+      g.add(hem);
       break;
     }
     case 'pot': {
@@ -350,18 +583,23 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'mug': {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.48, 16), makeMat('#fffdf5', 0.25, 0.05));
-      cup.position.y = 0.24;
+      // Hollow ceramic mug with a visible inner wall and glazed rim.
+      const profile = [
+        new THREE.Vector2(0, 0.035), new THREE.Vector2(0.16, 0.035),
+        new THREE.Vector2(0.2, 0.06), new THREE.Vector2(0.225, 0.43),
+        new THREE.Vector2(0.205, 0.45), new THREE.Vector2(0.17, 0.12),
+        new THREE.Vector2(0, 0.12),
+      ];
+      const cup = new THREE.Mesh(new THREE.LatheGeometry(profile, 24), makeMat('#fffdf5', 0.22, 0.02));
+      cup.position.y = 0;
       cup.castShadow = true;
       g.add(cup);
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.23, 0.18, 16), makeMat(ownerHex, 0.3));
-      band.position.y = 0.25;
-      g.add(band);
-      const tea = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.03, 14), makeMat('#78350f', 0.18));
-      tea.position.y = 0.44;
+      const tea = new THREE.Mesh(new THREE.CircleGeometry(0.17, 20), makeMat('#78350f', 0.2));
+      tea.rotation.x = -Math.PI / 2;
+      tea.position.y = 0.39;
       g.add(tea);
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.038, 8, 14, Math.PI), makeMat(ownerHex, 0.3));
-      handle.position.set(0.23, 0.25, 0);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 8, 18, Math.PI), makeMat('#fffdf5', 0.22));
+      handle.position.set(0.22, 0.24, 0);
       handle.rotation.z = -Math.PI / 2;
       g.add(handle);
       break;
@@ -566,13 +804,16 @@ function buildItemMesh(kind: TaskItem['kind'], ownerHex: string, ownerDark: stri
       break;
     }
     case 'bowl': {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.24, 0.28, 18), makeMat(ownerHex, 0.25));
-      cup.position.y = 0.18;
-      cup.castShadow = true;
-      g.add(cup);
-      const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.22, 0.22, 16), makeMat('#fef3c7', 0.3));
-      inner.position.y = 0.23;
-      g.add(inner);
+      // Rounded open ceramic bowl, with a real cavity rather than stacked cylinders.
+      const profile = [
+        new THREE.Vector2(0, 0.04), new THREE.Vector2(0.18, 0.04),
+        new THREE.Vector2(0.28, 0.09), new THREE.Vector2(0.4, 0.28),
+        new THREE.Vector2(0.37, 0.3), new THREE.Vector2(0.25, 0.14),
+        new THREE.Vector2(0.12, 0.11), new THREE.Vector2(0, 0.11),
+      ];
+      const bowl = new THREE.Mesh(new THREE.LatheGeometry(profile, 24), makeMat(ownerHex, 0.24, 0.02));
+      bowl.castShadow = true;
+      g.add(bowl);
       break;
     }
     case 'napkin': {
@@ -868,10 +1109,29 @@ export function createItemRig(
   haloYasser: THREE.CanvasTexture,
   opts?: { hardSearch?: boolean; competitive?: boolean; haloGold?: THREE.CanvasTexture },
 ): ItemRig {
-  const isZain = data.owner === 'zain';
-  const ownerHex = opts?.competitive ? '#f59e0b' : isZain ? '#3b82f6' : '#ef4444';
-  const ownerDark = opts?.competitive ? '#b45309' : isZain ? '#1d4ed8' : '#b91c1c';
+  // Each room family has its own object-material palette. Ownership remains
+  // communicated by the floor halo, so the objects themselves do not all read
+  // as the same blue/red set when several rooms are viewed back-to-back.
+  const roomPrefix = data.id.match(/^[a-z]+/)?.[0] ?? '';
+  const roomPalettes: Record<string, [string, string]> = {
+    b: ['#7c8fc8', '#46588e'],       // bedroom: soft periwinkle
+    l: ['#c17a45', '#754326'],       // living: warm terracotta
+    g: ['#6d9b4d', '#365d2b'],       // garden: leaf green
+    w: ['#63a9b2', '#326a73'],       // laundry: clean aqua
+    k: ['#d18a54', '#874b2c'],       // kitchen: warm copper
+    bt: ['#55b9c4', '#28727c'],      // bathroom: fresh turquoise
+    gr: ['#8b929d', '#4c5561'],      // garage: workshop steel
+    dn: ['#c7a45c', '#80612c'],      // dining: ceramic gold
+    pl: ['#c879a5', '#814568'],      // playroom: playful rose
+    rf: ['#8b9b62', '#52613a'],      // rooftop: herb green
+    st: ['#8b82a8', '#51486d'],      // storage: muted explorer violet
+    pr: ['#d0a13f', '#805a19'],      // parts race: brass
+  };
+  const [roomAccent, roomAccentDark] = roomPalettes[roomPrefix] ?? ['#7c8fc8', '#46588e'];
+  const ownerHex = opts?.competitive ? '#f59e0b' : roomAccent;
+  const ownerDark = opts?.competitive ? '#b45309' : roomAccentDark;
 
+  const isZain = data.owner === 'zain';
   const root = new THREE.Group();
   root.position.set(data.position[0], 0, data.position[2]);
 
@@ -891,14 +1151,14 @@ export function createItemRig(
 
   // Colored owner halo ring on floor (subtle in hard search rooms, gold in competitive race)
   const haloTex = opts?.competitive && opts.haloGold ? opts.haloGold : isZain ? haloZain : haloYasser;
-  const haloSize = opts?.hardSearch ? 0.98 : 1.52;
+  const haloSize = opts?.hardSearch ? 0.92 : 1.28;
   const haloMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(haloSize, haloSize),
     new THREE.MeshBasicMaterial({
       map: haloTex,
       transparent: true,
       depthWrite: false,
-      opacity: opts?.hardSearch ? (opts?.competitive ? 0.46 : 0.22) : 0.68,
+      opacity: opts?.hardSearch ? (opts?.competitive ? 0.42 : 0.18) : 0.48,
     }),
   );
   haloMesh.rotation.x = -Math.PI / 2;
@@ -906,7 +1166,9 @@ export function createItemRig(
   haloMesh.renderOrder = 1;
   root.add(haloMesh);
 
-  const visualPivot = buildItemMesh(data.kind, ownerHex, ownerDark);
+  const visualPivot = buildItemMesh(data.kind, ownerHex, ownerDark, roomPrefix, data.id);
+  // Bedroom clutter needs to remain readable at the room's wide camera distance.
+  if (roomPrefix === 'b') visualPivot.scale.setScalar(1.14);
   visualPivot.position.y = 0.14;
   root.add(visualPivot);
 

@@ -43,20 +43,17 @@ export type GamePhase =
   | 'rushOver';
 export type ControlMode = 'ai' | 'coop' | 'solo';
 export type LightingMode = 'day' | 'sunset';
+export type Difficulty = 'easy' | 'normal' | 'hard' | 'expert';
 
 export const CHALLENGE_TIME_MULT = 0.78;
 export const RUSH_START_SECONDS = 65;
 
-export function getLevelTimers(level: LevelConfig, challengeMode: boolean) {
-  if (!challengeMode) {
-    return {
-      threeStarSeconds: level.threeStarSeconds,
-      parSeconds: level.parSeconds,
-    };
-  }
+export function getLevelTimers(level: LevelConfig, challengeMode: boolean, difficulty: Difficulty = 'normal') {
+  const difficultyMult: Record<Difficulty, number> = { easy: 1.25, normal: 1, hard: 0.86, expert: 0.74 };
+  const multiplier = difficultyMult[difficulty] * (challengeMode ? CHALLENGE_TIME_MULT : 1);
   return {
-    threeStarSeconds: Math.max(18, Math.round(level.threeStarSeconds * CHALLENGE_TIME_MULT)),
-    parSeconds: Math.max(28, Math.round(level.parSeconds * CHALLENGE_TIME_MULT)),
+    threeStarSeconds: Math.max(18, Math.round(level.threeStarSeconds * multiplier)),
+    parSeconds: Math.max(28, Math.round(level.parSeconds * multiplier)),
   };
 }
 
@@ -524,6 +521,7 @@ interface GameStore {
   runNonce: number;
   controlMode: ControlMode;
   challengeMode: boolean;
+  difficulty: Difficulty;
   rushMode: boolean;
   rushTimeLeft: number;
   rushScore: number;
@@ -579,6 +577,7 @@ interface GameStore {
   toggleLang: () => void;
   setControlMode: (mode: ControlMode) => void;
   toggleChallengeMode: () => void;
+  setDifficulty: (difficulty: Difficulty) => void;
   toggleRushMode: () => void;
   toggleLighting: () => void;
   setActiveBrother: (b: Brother) => void;
@@ -701,6 +700,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   runNonce: 0,
   controlMode: initialMeta.controlMode,
   challengeMode: false,
+  difficulty: 'normal',
   rushMode: false,
   rushTimeLeft: RUSH_START_SECONDS,
   rushScore: 0,
@@ -807,6 +807,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     persistFromState({ ...snapshotMeta(s), controlMode: mode });
     set({ controlMode: mode });
   },
+
+  setDifficulty: (difficulty) => set({ difficulty, challengeMode: false, rushMode: false }),
 
   toggleChallengeMode: () => {
     set((s) => ({ challengeMode: !s.challengeMode, rushMode: false }));
@@ -976,7 +978,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }
 
       const elapsed = Math.max(1, Math.round(state.levelElapsed * 10) / 10);
-      const timers = getLevelTimers(level, state.challengeMode);
+      const timers = getLevelTimers(level, state.challengeMode, state.difficulty);
       const stars =
         elapsed <= timers.threeStarSeconds ? 3 : elapsed <= timers.parSeconds ? 2 : 1;
       const prevBest = state.bestStars[level.id] ?? 0;
