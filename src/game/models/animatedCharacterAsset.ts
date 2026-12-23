@@ -77,7 +77,9 @@ export async function loadAnimatedCharacterAsset(
   }
 
   let activeAction: THREE.AnimationAction | undefined;
+  let disposed = false;
   const play = (name: string, fadeSeconds = 0.18): boolean => {
+    if (disposed) return false;
     const next = actions.get(name.trim().toLowerCase());
     if (!next) return false;
     if (activeAction === next) return true;
@@ -93,10 +95,40 @@ export async function loadAnimatedCharacterAsset(
     clips: gltf.animations,
     actions,
     play,
-    update: (deltaSeconds) => mixer.update(Math.max(0, Math.min(deltaSeconds, 0.1))),
+    update: (deltaSeconds) => {
+      if (!disposed) mixer.update(Math.max(0, Math.min(deltaSeconds, 0.1)));
+    },
     dispose: () => {
+      if (disposed) return;
+      disposed = true;
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
+      // GLTF resources are owned by this loaded asset. Dispose shared resources
+      // once even when several meshes reference the same geometry/material/map.
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
+      const textures = new Set<THREE.Texture>();
+      const skeletons = new Set<THREE.Skeleton>();
+      scene.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (mesh.geometry) geometries.add(mesh.geometry);
+        if (Array.isArray(mesh.material)) mesh.material.forEach((material) => materials.add(material));
+        else if (mesh.material) materials.add(mesh.material);
+        const skinned = object as THREE.SkinnedMesh;
+        if (skinned.isSkinnedMesh && skinned.skeleton) skeletons.add(skinned.skeleton);
+      });
+      materials.forEach((material) => {
+        for (const value of Object.values(material)) {
+          if (value && typeof value === 'object' && (value as THREE.Texture).isTexture) {
+            textures.add(value as THREE.Texture);
+          }
+        }
+        material.dispose();
+      });
+      geometries.forEach((geometry) => geometry.dispose());
+      textures.forEach((texture) => texture.dispose());
+      skeletons.forEach((skeleton) => skeleton.dispose());
+      actions.clear();
     },
   };
 }
