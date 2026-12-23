@@ -64,7 +64,7 @@ export default function GameHUD({
   const lang = useGameStore((s) => s.lang);
   const levelIndex = useGameStore((s) => s.levelIndex);
   const controlMode = useGameStore((s) => s.controlMode);
-  const challengeMode = useGameStore((s) => s.challengeMode);
+  const challengeMode = useGameStore((s) => s.challengeMode);\n  const difficulty = useGameStore((s) => s.difficulty);
   const rushMode = useGameStore((s) => s.rushMode);
   const rushTimeLeft = useGameStore((s) => s.rushTimeLeft);
   const rushScore = useGameStore((s) => s.rushScore);
@@ -113,7 +113,7 @@ export default function GameHUD({
   const [audioOpen, setAudioOpen] = useState(false);
 
   const level = LEVELS[levelIndex] ?? LEVELS[0];
-  const timers = getLevelTimers(level, challengeMode);
+  const timers = getLevelTimers(level, challengeMode, difficulty);
   const zainItems = level.items.filter((i) => i.owner === 'zain');
   const yasserItems = level.items.filter((i) => i.owner === 'yasser');
   const zainDone = level.isCompetitive ? raceScores.zain : zainItems.filter((i) => collected[i.id]).length;
