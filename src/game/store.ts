@@ -575,7 +575,8 @@ interface GameStore {
   startGame: (fromLevel?: number, opts?: { rush?: boolean }) => void;
   toggleLang: () => void;
   setControlMode: (mode: ControlMode) => void;
-  toggleChallengeMode: () => void;\n  setDifficulty: (difficulty: Difficulty) => void;
+  toggleChallengeMode: () => void;
+  setDifficulty: (difficulty: Difficulty) => void;
   toggleRushMode: () => void;
   toggleLighting: () => void;
   setActiveBrother: (b: Brother) => void;
@@ -805,7 +806,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ controlMode: mode });
   },
 
-  setDifficulty: (difficulty) => set({ difficulty, challengeMode: false, rushMode: false }),\n\n  toggleChallengeMode: () => {
+  setDifficulty: (difficulty) => set({ difficulty, challengeMode: false, rushMode: false }),
+
+  toggleChallengeMode: () => {
     set((s) => ({ challengeMode: !s.challengeMode, rushMode: false }));
   },
 
