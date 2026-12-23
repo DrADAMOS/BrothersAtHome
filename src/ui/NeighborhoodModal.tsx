@@ -367,6 +367,13 @@ export default function NeighborhoodModal() {
           ? (lang === 'en' ? 'They arrived at the supermarket!' : 'وصلوا للسوبرماركت!')
           : (lang === 'en' ? 'They arrived at school!' : 'وصلوا إلى المدرسة!');
         setTravelStatus(message);
+
+        // Reaching the supermarket should open the real shopping interface,
+        // using the same store action as the "Enter supermarket" button.
+        if (arrivedAt === 'market') {
+          sound.playClick();
+          setSupermarketOpen(true);
+        }
       }
 
       // Gentle living neighborhood animations
