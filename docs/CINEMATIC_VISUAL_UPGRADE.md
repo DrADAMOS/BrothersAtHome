@@ -81,3 +81,9 @@ The imported GLB loader remains an isolated capability; no unverified third-part
 
 - Upgraded the brothers' cloth, skin and footwear to physically based materials with restrained fabric sheen, soft skin response and controlled shoe clearcoat; refined sleeve seam detail and rounded eyebrow geometry without changing rig pivots or wardrobe contracts.
 - Refined Mishmish's coat response, warm tabby palette, paw silhouette and tail markings. New tail rings are children of the existing animated tail pivot, so the current idle animation remains intact.
+
+## December 24 lighting refinement
+
+- Added a bedroom-specific daylight profile with the key light aligned to the rear window, warmer material response, restrained cool fill and stronger warm ceiling bounce.
+- Added a separate sunset balance for the bedroom so the room keeps readable fabric and skin tones without the global orange wash overwhelming the scene.
+- Other levels retain their existing lighting profiles; no gameplay geometry, colliders, camera framing or interaction systems were changed.
