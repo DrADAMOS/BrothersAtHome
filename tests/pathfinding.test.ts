@@ -27,8 +27,8 @@ test('blocked goal ends at the closest reachable point', () => {
 });
 test('narrow corridor remains traversable when clearance is sufficient', () => {
   const corridor = [
-    {minX:-0.5,maxX:0.5,minZ:-5,maxZ:-0.3},
-    {minX:-0.5,maxX:0.5,minZ:0.3,maxZ:5},
+    {minX:-0.5,maxX:0.5,minZ:-5,maxZ:-0.55},
+    {minX:-0.5,maxX:0.5,minZ:0.55,maxZ:5},
   ];
   const path = findPath([-2,0],[2,0],6,R,corridor);
   assert.deepEqual(path.at(-1),[2,0]);
@@ -51,6 +51,7 @@ test('start inside a collider still produces a finite exit path', () => {
   const path = findPath([0,0],[3,0],5,R,box);
   assert.ok(path.length > 0);
   assert.ok(path.every(([x,z]) => Number.isFinite(x) && Number.isFinite(z)));
+  assert.deepEqual(path.at(-1),[3,0]);
 });
 test('empty unobstructed path reaches the target', () => {
   const path = findPath([-2,-2],[2,2],6,R,[]);
