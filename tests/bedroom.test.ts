@@ -62,6 +62,19 @@ test('blue bedding is on the lower bunk and red bedding on the upper bunk', () =
   assert.ok(quilts[1].color.r > quilts[1].color.b, 'upper bunk should be red');
 });
 
+test('bunk quilts include a single lightweight stitched-detail layer', () => {
+  const bed = build().getObjectByName('bunk-bed')!;
+  const stitching = bed.getObjectByName('bunk-quilt-stitching');
+  assert.ok(stitching instanceof THREE.LineSegments);
+  const positions = (stitching as THREE.LineSegments).geometry.getAttribute('position');
+  assert.ok(positions.count >= 100);
+  for (let i = 0; i < positions.count; i++) {
+    assert.ok(Number.isFinite(positions.getX(i)));
+    assert.ok(Number.isFinite(positions.getY(i)));
+    assert.ok(Number.isFinite(positions.getZ(i)));
+  }
+});
+
 test('bedding uses physical cloth materials with a restrained fibre sheen', () => {
   const bed = build().getObjectByName('bunk-bed')!;
   const quilts = bed.children.filter(
