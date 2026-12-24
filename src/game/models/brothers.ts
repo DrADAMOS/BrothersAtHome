@@ -359,7 +359,7 @@ export function createBrotherRig(
     const legPivot = new THREE.Group();
     legPivot.position.set(xOffset, 0.42, 0);
 
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.34, 12), pantsMat);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.22, 5, 12), pantsMat);
     thigh.position.y = -0.17;
     thigh.castShadow = true;
     legPivot.add(thigh);
@@ -502,7 +502,7 @@ export function createBrotherRig(
     const armPivot = new THREE.Group();
     armPivot.position.set(xOffset, 0.95, 0);
 
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.075, 0.38, 16), clothMat);
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.22, 5, 14), clothMat);
     sleeve.position.y = -0.18;
     sleeve.castShadow = true;
     armPivot.add(sleeve);
@@ -553,13 +553,13 @@ export function createBrotherRig(
   headGroup.position.set(0, 1.29, 0.01);
   bodyTilt.add(headGroup);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 32, 24), skinMat);
-  head.scale.set(0.91, 1.04, 0.94);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 40, 28), skinMat);
+  head.scale.set(isZain ? 0.94 : 0.98, isZain ? 1.02 : 1.06, 0.98);
   head.castShadow = true;
   headGroup.add(head);
 
   // Ears
-  const earGeo = new THREE.SphereGeometry(0.062, 10, 10);
+  const earGeo = new THREE.SphereGeometry(0.071, 14, 12);
   const leftEar = new THREE.Mesh(earGeo, skinMat);
   leftEar.position.set(-0.29, 0, -0.02);
   const rightEar = new THREE.Mesh(earGeo, skinMat);
@@ -568,7 +568,7 @@ export function createBrotherRig(
 
   // Hair cap + sculpted bangs/tuft
   const hairCap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.305, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.57),
+    new THREE.SphereGeometry(0.322, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.61),
     hairMat,
   );
   hairCap.rotation.x = -0.18;
@@ -620,15 +620,15 @@ export function createBrotherRig(
   }
 
   // Expressive Eyes
-  const eyeGeo = new THREE.SphereGeometry(0.043, 16, 12);
-  const pupilGeo = new THREE.SphereGeometry(0.025, 12, 10);
+  const eyeGeo = new THREE.SphereGeometry(0.048, 20, 14);
+  const pupilGeo = new THREE.SphereGeometry(0.027, 16, 12);
   const sparkleGeo = new THREE.SphereGeometry(0.012, 6, 6);
   const sparkleMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 
   const eyeGroups: THREE.Group[] = [];
   [-0.105, 0.105].forEach((ex) => {
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(ex * 0.92, 0.005, 0.252);
+    eyeGroup.position.set(ex * 0.92, 0.012, 0.269);
 
     const eye = new THREE.Mesh(eyeGeo, eyeWhiteMat);
     eye.scale.set(0.95, 1.1, 0.55);
@@ -667,8 +667,9 @@ export function createBrotherRig(
   rc.scale.set(1.2, 0.65, 0.35);
   headGroup.add(lc, rc);
 
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), skinMat);
-  nose.position.set(0, -0.035, 0.285);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), skinMat);
+  nose.scale.set(1.12, 0.78, 0.9);
+  nose.position.set(0, -0.035, 0.302);
   headGroup.add(nose);
 
   const smile = new THREE.Mesh(
