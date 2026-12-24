@@ -136,14 +136,42 @@ function buildWindow(x: number, y: number, z: number, rotY: number, skyHex: stri
     finial.position.set(sx, 1.24, 0.22);
     g.add(finial);
   }
-  // Sculpted pleated curtains on both sides
+  // Tailored curtain panels: a single continuous cloth surface per side.
+  // The sinusoidal cross-section creates alternating raised pleats and soft valleys;
+  // a slight lower-edge drift avoids the rigid cylinder look of the old placeholder.
+  const makeCurtainPanel = (): THREE.BufferGeometry => {
+    const width = 0.68;
+    const height = 2.48;
+    const geometry = new THREE.PlaneGeometry(width, height, 28, 36);
+    const position = geometry.getAttribute('position');
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i);
+      const y = position.getY(i);
+      const u = (x + width / 2) / width;
+      const v = (y + height / 2) / height;
+      const pleat = Math.cos(u * Math.PI * 10) * 0.075;
+      const softFold = Math.sin(u * Math.PI * 20 + v * 1.8) * 0.012;
+      const hemDrift = Math.sin(u * Math.PI * 2) * 0.035 * (1 - v);
+      position.setXYZ(i, x + hemDrift, y, pleat + softFold);
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+  };
   for (const side of [-1, 1]) {
-    for (let f = 0; f < 3; f++) {
-      const pleat = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.135, 2.48, 12), curtainMat);
-      pleat.position.set(side * (1.72 + f * 0.17), -0.06, 0.18 + (f % 2) * 0.03);
-      pleat.castShadow = true;
-      pleat.receiveShadow = true;
-      g.add(pleat);
+    const panel = new THREE.Mesh(makeCurtainPanel(), curtainMat);
+    panel.name = side < 0 ? 'window-curtain-left' : 'window-curtain-right';
+    panel.position.set(side * 1.82, -0.06, 0.18);
+    panel.castShadow = true;
+    panel.receiveShadow = true;
+    g.add(panel);
+    // Discreet brass curtain rings remain visible along the rod.
+    const ringMat = new THREE.MeshStandardMaterial({ color: '#a98249', roughness: 0.42, metalness: 0.62 });
+    for (let ring = 0; ring < 5; ring++) {
+      const t = ring / 4;
+      const eyelet = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.009, 5, 10), ringMat);
+      eyelet.position.set(side * (1.56 + t * 0.52), 1.12, 0.22);
+      eyelet.rotation.x = Math.PI / 2;
+      g.add(eyelet);
     }
   }
   // Subtle warm soft diagonal window sunbeam wash inside the room
