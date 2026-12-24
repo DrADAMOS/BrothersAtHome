@@ -92,3 +92,4 @@ The imported GLB loader remains an isolated capability; no unverified third-part
 
 - Added a restrained stitched-channel pattern across both bunk quilts using one shared line-segment draw call, keeping the existing blanket geometry, colors, bed footprint and collision layout intact.
 - Added a bedroom regression test for the presence and finite coordinates of the stitching layer; existing physical-cloth and furniture-boundary tests remain in place.
+- Extended room teardown to dispose line-based scene objects as well as meshes and points, so the new quilt stitching geometry and material are released with the room.
