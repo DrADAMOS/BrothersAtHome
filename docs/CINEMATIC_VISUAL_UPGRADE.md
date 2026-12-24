@@ -87,3 +87,8 @@ The imported GLB loader remains an isolated capability; no unverified third-part
 - Added a bedroom-specific daylight profile with the key light aligned to the rear window, warmer material response, restrained cool fill and stronger warm ceiling bounce.
 - Added a separate sunset balance for the bedroom so the room keeps readable fabric and skin tones without the global orange wash overwhelming the scene.
 - Other levels retain their existing lighting profiles; no gameplay geometry, colliders, camera framing or interaction systems were changed.
+
+## December 24 bedding detail pass
+
+- Added a restrained stitched-channel pattern across both bunk quilts using one shared line-segment draw call, keeping the existing blanket geometry, colors, bed footprint and collision layout intact.
+- Added a bedroom regression test for the presence and finite coordinates of the stitching layer; existing physical-cloth and furniture-boundary tests remain in place.
