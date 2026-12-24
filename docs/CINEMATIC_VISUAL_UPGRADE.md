@@ -113,3 +113,10 @@ The imported GLB loader remains an isolated capability; no unverified third-part
 - Adjusted head, ear and facial feature proportions for stronger readability at gameplay distance; player identity colors, wardrobe mounts, carry mounts and controls remain unchanged.
 - Strengthened Mishmish's torso, haunch, head and tail proportions to improve the overall feline silhouette. Fine facial and coat details remain secondary.
 - The previous line-detail cleanup and the new brother silhouette commit passed CI. The Mishmish silhouette update is queued for CI validation.
+
+
+## December 24 environment form pass
+
+- Replaced the six rigid cylindrical window-curtain placeholders with two continuous pleated cloth panels. Their cross-section has alternating fabric ridges and soft valleys, with a restrained lower-edge drift and small brass eyelets.
+- The panels remain within the existing curtain footprint around the rear bedroom window; window position, room bounds, furniture footprints and gameplay colliders are unchanged.
+- The visual target is now being judged by large forms at the normal gameplay camera distance, not by close-up micro-detail alone.
