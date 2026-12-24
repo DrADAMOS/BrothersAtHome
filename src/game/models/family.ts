@@ -72,15 +72,15 @@ export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
   root.add(body);
 
   // Rounded feline torso with a raised shoulder line and natural haunch volume.
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.32, 28, 20), fur);
-  torso.scale.set(0.78, 0.82, 1.28);
-  torso.position.set(0, 0.31, -0.04);
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.34, 36, 26), fur);
+  torso.scale.set(0.82, 0.84, 1.34);
+  torso.position.set(0, 0.32, -0.055);
   torso.castShadow = true;
   body.add(torso);
 
-  const haunches = new THREE.Mesh(new THREE.SphereGeometry(0.235, 20, 16), fur);
-  haunches.scale.set(1.02, 0.95, 1.12);
-  haunches.position.set(0, 0.25, -0.27);
+  const haunches = new THREE.Mesh(new THREE.SphereGeometry(0.25, 28, 20), fur);
+  haunches.scale.set(1.02, 0.96, 1.12);
+  haunches.position.set(0, 0.255, -0.29);
   haunches.castShadow = true;
   body.add(haunches);
 
@@ -143,9 +143,9 @@ export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
   body.add(bellGroup);
 
   const head = new THREE.Group();
-  head.position.set(0, 0.48, 0.32);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.225, 24, 18), fur);
-  skull.scale.set(1.0, 0.9, 1.08);
+  head.position.set(0, 0.49, 0.34);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.245, 32, 24), fur);
+  skull.scale.set(1.02, 0.92, 1.08);
   skull.castShadow = true;
   head.add(skull);
 
@@ -220,7 +220,7 @@ export function createCatRig(contactShadowTex: THREE.CanvasTexture): CatRig {
 
   const tail = new THREE.Group();
   tail.position.set(0, 0.36, -0.32);
-  const tailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.36, 5, 10), fur);
+  const tailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.39, 6, 12), fur);
   tailMesh.position.set(0, 0.23, -0.12);
   tailMesh.rotation.x = -0.72;
   tailMesh.castShadow = true;
