@@ -183,6 +183,38 @@ function buildBunkBed(p: Palette, o: BedroomFurnitureOptions): THREE.Group {
   underBunkGlow.receiveShadow = false;
 
   const bed = batch.build();
+
+  // Fine quilt channel stitching: one lightweight line draw call per blanket,
+  // following the top surface and preserving the original bedding silhouette.
+  const stitchPositions: number[] = [];
+  for (const { y } of bunks) {
+    for (const x of [-0.42, 0.22, 0.86, 1.5]) {
+      const startZ = -1.34;
+      const endZ = 1.48;
+      const steps = 18;
+      for (let step = 0; step < steps; step++) {
+        const z0 = startZ + ((endZ - startZ) * step) / steps;
+        const z1 = startZ + ((endZ - startZ) * (step + 1)) / steps;
+        const wave0 = Math.sin(z0 * 2.1 + x * 1.7) * 0.012;
+        const wave1 = Math.sin(z1 * 2.1 + x * 1.7) * 0.012;
+        stitchPositions.push(x + (step % 2) * 0.012, y + 0.362 + wave0, z0);
+        stitchPositions.push(x + ((step + 1) % 2) * 0.012, y + 0.362 + wave1, z1);
+      }
+    }
+  }
+  const stitchGeometry = new THREE.BufferGeometry();
+  stitchGeometry.setAttribute('position', new THREE.Float32BufferAttribute(stitchPositions, 3));
+  const stitchMaterial = new THREE.LineBasicMaterial({
+    color: '#f3e7d4',
+    transparent: true,
+    opacity: 0.52,
+    depthWrite: false,
+  });
+  const quiltStitching = new THREE.LineSegments(stitchGeometry, stitchMaterial);
+  quiltStitching.name = 'bunk-quilt-stitching';
+  quiltStitching.renderOrder = 1;
+  bed.add(quiltStitching);
+
   bed.add(underBunkGlow);
   const nightFill = new THREE.PointLight('#f3bd7b', 1.15, 3.2, 2);
   nightFill.position.set(0, 1.42, 1.15);
