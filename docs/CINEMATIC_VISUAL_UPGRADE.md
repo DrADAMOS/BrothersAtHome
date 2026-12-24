@@ -10,6 +10,18 @@ Stylized cinematic realism: believable materials, soft natural light, grounded p
 - No new runtime asset dependency in the first pass; use procedural geometry/materials and existing Three.js facilities.
 - Do not merge this work into the milestone branch until visual and gameplay checks pass.
 
+## Visual priority correction
+
+The first pass over-emphasized micro-detail. Those details are explicitly deferred until the large, camera-visible forms are convincing. Work in this order:
+
+1. Character silhouettes and recognizable faces: redesign Yasser and Zain as a coherent pair with distinct age/proportion cues; retain red/blue identity and every gameplay rig attachment.
+2. Mishmish's overall feline anatomy: believable torso, head, legs and tail before whiskers, toe pads or coat micro-detail.
+3. Bedroom-wide composition: wall, window, bed, desk, storage, lighting and material contrast must read as a transformed room at normal gameplay camera distance.
+4. Camera and motion readability, followed by remaining rooms.
+5. Only after the above: stitching, tiny trim, small decorative accents and other close-up details.
+
+A change is not a priority merely because it is easy to implement. It must create a clearly visible improvement from the normal gameplay camera.
+
 ## Implementation sequence
 
 ### 0. Baseline and instrumentation
@@ -93,3 +105,11 @@ The imported GLB loader remains an isolated capability; no unverified third-part
 - Added a restrained stitched-channel pattern across both bunk quilts using one shared line-segment draw call, keeping the existing blanket geometry, colors, bed footprint and collision layout intact.
 - Added a bedroom regression test for the presence and finite coordinates of the stitching layer; existing physical-cloth and furniture-boundary tests remain in place.
 - Extended room teardown to dispose line-based scene objects as well as meshes and points, so the new quilt stitching geometry and material are released with the room.
+
+
+## December 24 visual-form pass
+
+- Replaced the brothers' straight cylindrical upper-leg and sleeve silhouettes with rounded capsule forms while preserving their existing pivots and animation contracts.
+- Adjusted head, ear and facial feature proportions for stronger readability at gameplay distance; player identity colors, wardrobe mounts, carry mounts and controls remain unchanged.
+- Strengthened Mishmish's torso, haunch, head and tail proportions to improve the overall feline silhouette. Fine facial and coat details remain secondary.
+- The previous line-detail cleanup and the new brother silhouette commit passed CI. The Mishmish silhouette update is queued for CI validation.
