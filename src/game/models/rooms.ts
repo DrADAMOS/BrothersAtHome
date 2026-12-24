@@ -2294,16 +2294,20 @@ export function buildRoom(
         mat.dispose();
       };
       group.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const m = obj as THREE.Mesh;
-          if (m.geometry && !seenGeo.has(m.geometry)) {
-            seenGeo.add(m.geometry);
-            m.geometry.dispose();
+        if (
+          (obj as THREE.Mesh).isMesh ||
+          (obj as THREE.Line).isLine ||
+          (obj as THREE.Points).isPoints
+        ) {
+          const drawable = obj as THREE.Mesh | THREE.Line | THREE.Points;
+          if (drawable.geometry && !seenGeo.has(drawable.geometry)) {
+            seenGeo.add(drawable.geometry);
+            drawable.geometry.dispose();
           }
-          if (Array.isArray(m.material)) {
-            m.material.forEach(disposeMat);
-          } else if (m.material) {
-            disposeMat(m.material);
+          if (Array.isArray(drawable.material)) {
+            drawable.material.forEach(disposeMat);
+          } else if (drawable.material) {
+            disposeMat(drawable.material);
           }
         }
       });
